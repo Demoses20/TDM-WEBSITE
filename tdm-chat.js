@@ -93,6 +93,20 @@
       const play=e.target.closest('[data-media-play]');
       if(play){const card=play.closest('.media-card'),media=card?.querySelector('video,audio');if(!media)return;
         if(media.paused){media.play().catch(()=>{});play.textContent='Ⅱ';}else{media.pause();play.textContent='▶';}return;}
+      const videoMute=e.target.closest('[data-video-mute]');
+      if(videoMute){
+        const video=videoMute.closest('.fullscreen-player')?.querySelector('video')
+          || videoMute.closest('.media-card')?.querySelector('video');
+        if(video){
+          video.muted=!video.muted;
+          video.defaultMuted=video.muted;
+          videoMute.textContent=video.muted?'🔇':'🔊';
+          videoMute.setAttribute('aria-label',video.muted?'Unmute video':'Mute video');
+          videoMute.setAttribute('title',video.muted?'Unmute video':'Mute video');
+          if(!video.muted && video.paused) video.play().catch(()=>{});
+        }
+        return;
+      }
       const mute=e.target.closest('[data-audio-mute]');
       if(mute){const audio=mute.closest('.media-card')?.querySelector('audio');if(audio){audio.muted=!audio.muted;mute.textContent=audio.muted?'🔇':'🔊';}return;}
     });
@@ -117,7 +131,7 @@
   function clock(n){if(!Number.isFinite(n))return '0:00';return `${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,'0')}`;}
   function openMedia(type,src){
     const modal=$('mediaViewer');if(!modal)return;
-    modal.querySelector('.media-viewer-content').innerHTML=type==='video'?`<div class="fullscreen-player"><video src="${esc(src)}" autoplay muted playsinline></video><div class="fullscreen-controls"><button type="button" data-full-play>Ⅱ</button><button type="button" data-video-mute aria-label="Unmute video">🔇</button><span class="media-time">0:00 / 0:00</span><input data-full-seek type="range" min="0" max="1000" value="0"></div></div>`:`<img src="${esc(src)}" alt="Full-screen attachment">`;
+    modal.querySelector('.media-viewer-content').innerHTML=type==='video'?`<div class="fullscreen-player"><video src="${esc(src)}" autoplay muted playsinline></video><div class="fullscreen-controls"><button type="button" data-full-play>Ⅱ</button><button type="button" data-video-mute aria-label="Unmute video" title="Unmute video">🔇</button><span class="media-time">0:00 / 0:00</span><input data-full-seek type="range" min="0" max="1000" value="0"></div></div>`:`<img src="${esc(src)}" alt="Full-screen attachment">`;
     modal.classList.add('open');modal.setAttribute('aria-hidden','false');
   }
   function closeMedia(){const modal=$('mediaViewer');if(!modal)return;const v=modal.querySelector('video');if(v)v.pause();modal.querySelector('.media-viewer-content').innerHTML='';modal.classList.remove('open');modal.setAttribute('aria-hidden','true');}
