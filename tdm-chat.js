@@ -146,22 +146,43 @@
     }
   }
   function renderCustomerProfiles(counts={}){
-    const groups=groupedCustomers(counts),html=groups.map(g=>{const prof=customerProfile(g.items[0]);return `<button class="thread customer-profile ${g.key===selectedCustomer?'active':''}" data-customer="${esc(g.key)}">${avatarMarkup(prof.avatar,g.name)}<span class="thread-main"><b>${esc(prof.name||g.name)}</b><small>${esc(g.email)}<br>${g.items.length} ${g.items.length===1?'enquiry':'enquiries'} · ${esc(formatDate(g.last))}</small></span><span class="thread-state">${g.unread?'<em>Unread</em>':'<em class="read">Read</em>'}${g.unread?`<span class="unread-badge">${g.unread>99?'99+':g.unread}</span>`:''}</span></button>`}).join('');
-    const list=$('threadList');if(list&&list.dataset.html!==html){list.innerHTML=html||'<div class="empty">No customers yet.</div>';list.dataset.html=html;list.querySelectorAll('[data-customer]').forEach(b=>b.addEventListener('click',()=>selectCustomer(b.dataset.customer)));}
+    const groups=groupedCustomers(counts);
+    const html=groups.map(g=>{
+      const prof=customerProfile(g.items[0]),expanded=expandedCustomer===g.key;
+      const enquiries=expanded?g.items.map(t=>{
+        const n=counts[t.id]||0,title=t.product_name||t.subject||'General enquiry';
+        return `<button class="thread enquiry-card ${t.id===current?'active':''}" data-enquiry-id="${esc(t.id)}"><span class="thread-main"><b>${esc(title)}</b><small>${esc(t.subject||title)}<br>${esc(formatDate(t.last_message_at))}</small></span><span class="thread-state">${n?'<em>Unread</em>':'<em class="read">Read</em>'}${n?`<span class="unread-badge">${n>99?'99+':n}</span>`:''}</span></button>`;
+      }).join(''):'';
+      return `<div class="customer-profile-group ${expanded?'expanded':''}">
+        <button class="thread customer-profile ${g.key===selectedCustomer?'active':''}" data-customer="${esc(g.key)}" aria-expanded="${expanded?'true':'false'}">
+          ${avatarMarkup(prof.avatar,g.name)}
+          <span class="thread-main"><b>${esc(prof.name||g.name)}</b><small>${esc(g.email)}<br>${g.items.length} ${g.items.length===1?'enquiry':'enquiries'} · ${esc(formatDate(g.last))}</small></span>
+          <span class="thread-state">${g.unread?'<em>Unread</em>':'<em class="read">Read</em>'}${g.unread?`<span class="unread-badge">${g.unread>99?'99+':g.unread}</span>`:''}</span>
+        </button>
+        ${expanded?`<div class="profile-enquiries"><div class="profile-enquiries-title">ENQUIRIES</div>${enquiries||'<div class="empty">No enquiries for this customer.</div>'}</div>`:''}
+      </div>`;
+    }).join('');
+    const list=$('threadList');
+    if(list&&list.dataset.html!==html){
+      list.innerHTML=html||'<div class="empty">No customers yet.</div>';list.dataset.html=html;
+      list.querySelectorAll('[data-customer]').forEach(b=>b.addEventListener('click',()=>selectCustomer(b.dataset.customer)));
+      list.querySelectorAll('[data-enquiry-id]').forEach(b=>b.addEventListener('click',()=>{
+        const id=b.dataset.enquiryId;expandedCustomer=null;renderCustomerProfiles();selectThread(id);
+      }));
+    }
+    // The old detached enquiry list is intentionally unused; enquiries now live under their profile.
+    const detached=$('enquiryList'),heading=$('enquiryHeading');
+    if(detached){detached.innerHTML='';detached.hidden=true;}
+    if(heading)heading.hidden=true;
   }
-  function renderEnquiries(counts={}){
-    const list=$('enquiryList');if(!list)return;
-    const heading=$('enquiryHeading');
-    const isExpanded=expandedCustomer===selectedCustomer;
-    list.hidden=!isExpanded;if(heading)heading.hidden=!isExpanded;
-    const items=threads.filter(t=>(t.customer_id||t.customer_email||t.id)===selectedCustomer);
-    const html=items.map(t=>{const n=counts[t.id]||0,title=t.product_name||t.subject||'General enquiry';return `<button class="thread enquiry-card ${t.id===current?'active':''}" data-id="${esc(t.id)}"><span class="thread-main"><b>${esc(title)}</b><small>${esc(t.subject||title)}<br>${esc(formatDate(t.last_message_at))}</small></span><span class="thread-state">${n?'<em>Unread</em>':'<em class="read">Read</em>'}${n?`<span class="unread-badge">${n>99?'99+':n}</span>`:''}</span></button>`;}).join('');
-    if(list.dataset.html!==html){list.innerHTML=html||'<div class="empty">No enquiries for this customer.</div>';list.dataset.html=html;list.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>{expandedCustomer=null;renderEnquiries(counts);selectThread(b.dataset.id);}));}
+  function renderEnquiries(counts={}){renderCustomerProfiles(counts);}
+  async function selectCustomer(key){
+    selectedCustomer=key;expandedCustomer=expandedCustomer===key?null:key;
+    const counts=await unreadCounts();renderCustomerProfiles(counts);
   }
-  async function selectCustomer(key){selectedCustomer=key;expandedCustomer=expandedCustomer===key?null:key;const counts=await unreadCounts();renderCustomerProfiles(counts);renderEnquiries(counts);}
   async function markThreadRead(){if(!current)return;try{const token=await getToken(),url=window.TDM_SUPABASE_URL+`/rest/v1/tdm_messages?conversation_id=eq.${encodeURIComponent(current)}&sender_id=neq.${encodeURIComponent(user.id)}&read_at=is.null`;const r=await fetch(url,{method:'PATCH',headers:{apikey:window.TDM_SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json','Accept':'application/json','Prefer':'return=minimal'},body:JSON.stringify({read_at:new Date().toISOString()})});if(!r.ok)console.warn('Read receipt update:',await r.text());}catch(e){console.warn(e);}}
   async function selectThread(id){
-    if(!id)return;current=id;const t=threads.find(x=>x.id===id);if(isAdmin&&t){selectedCustomer=t.customer_id||t.customer_email||t.id;expandedCustomer=null;renderCustomerProfiles();renderEnquiries();}
+    if(!id)return;current=id;const t=threads.find(x=>x.id===id);if(isAdmin&&t){selectedCustomer=t.customer_id||t.customer_email||t.id;expandedCustomer=null;renderCustomerProfiles();}
     const prof=customerProfile(t);
     $('activeTitle').innerHTML=`<div class="active-person">${avatarMarkup(prof.avatar,prof.name)}<span><b>${esc(isAdmin?prof.name:(t?.product_name||t?.subject||'TDM Support'))}</b><small>${esc(isAdmin?(t?.customer_email||'Customer'):(t?.subject||'TDM Manufacturing'))}</small></span><button class="view-more" type="button" id="viewMoreBtn">View more</button></div>`;
     renderedIds=new Set();lastMessageTime=null;$('messages').innerHTML='';await markThreadRead();await loadMessages(true);await refreshThreads(false);
