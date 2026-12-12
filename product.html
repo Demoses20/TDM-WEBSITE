@@ -37,13 +37,13 @@ hero{max-width:1100px;margin:auto;padding:30px 16px 18px}.hero h1{margin:0 0 8px
 <header class="tdm-app-header">
   <a class="tdm-brand" href="index.html" aria-label="TDM Manufacturing Home">
     <img src="logo.png" alt="TDM Manufacturing logo">
-    <div><strong>TDM Manufacturing</strong><span>Precision Engineering &amp; Fabricated Equipment</span></div>
+    <div><strong>TDM Manufacturing</strong><span>Advanced Engineering, Technology &amp; Industrial Solutions</span></div>
   </a>
 </header>
 
 
-<section class="hero"><h1>Equipment Store</h1><p>Browse TDM bakery, food-processing and engineering equipment.</p><div class="search"><input id="searchInput" type="search" placeholder="Search equipment..." autocomplete="off"><button id="searchBtn">Search</button></div></section>
-<div class="categories" id="categories"><button class="chip active" data-category="all">All</button><button class="chip" data-category="bakery">Bakery</button><button class="chip" data-category="food-processing">Food Processing</button><button class="chip" data-category="custom">Custom Equipment</button></div>
+<section class="hero"><h1>Global Product &amp; Technology Store</h1><p>Explore products and solutions across automotive, aerospace, industrial machinery, robotics, electronics, electrical systems and emerging technology sectors.</p><div class="search"><input id="searchInput" type="search" placeholder="Search equipment..." autocomplete="off"><button id="searchBtn">Search</button></div></section>
+<div class="categories" id="categories"><button class="chip active" data-category="all">All Products</button><button class="chip" data-category="automotive">Automotive</button><button class="chip" data-category="aerospace-aviation">Aerospace &amp; Aviation</button><button class="chip" data-category="industrial-machinery">Industrial Machinery</button><button class="chip" data-category="robotics-automation">Robotics &amp; Automation</button><button class="chip" data-category="electronics">Electronics</button><button class="chip" data-category="electrical-systems">Electrical Systems</button><button class="chip" data-category="custom-engineering">Custom Engineering</button><button class="chip" data-category="manufacturing-systems">Manufacturing Systems</button><button class="chip" data-category="tools-components">Tools &amp; Components</button><button class="chip" data-category="energy-power">Energy &amp; Power</button><button class="chip" data-category="material-handling">Material Handling</button><button class="chip" data-category="marine-mobility">Marine &amp; Mobility</button><button class="chip" data-category="safety-instrumentation">Safety &amp; Instrumentation</button><button class="chip" data-category="food-packaging">Food &amp; Packaging</button><button class="chip" data-category="construction-infrastructure">Construction &amp; Infrastructure</button><button class="chip" data-category="medical-laboratory">Medical &amp; Laboratory</button><button class="chip" data-category="telecommunications">Telecommunications</button><button class="chip" data-category="emerging-technology">Emerging Technology</button><button class="chip" data-category="other">Other Products</button></div>
 <main class="store"><div class="store-head"><h2>All Equipment</h2><span class="count" id="count">Loading...</span></div><section class="products" id="products"><div class="loading">Loading equipment...</div></section></main>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -98,7 +98,29 @@ function escapeHtml(v){
   return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 }
 
-function categoryFor(p){return String(p.category||'bakery').toLowerCase().replace(/\s+/g,'-');}
+function categoryFor(p){
+  const raw=String(p.category||'other').trim().toLowerCase();
+  const key=raw.replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const legacy={
+    bakery:'food-packaging',
+    'food-processing':'food-packaging',
+    'food-processing-equipment':'food-packaging',
+    custom:'custom-engineering',
+    'custom-equipment':'custom-engineering',
+    'precision-engineering':'custom-engineering'
+  };
+  return legacy[key]||key;
+}
+function displayCategory(p){
+  const key=categoryFor(p);
+  const names={
+    'food-packaging':'Food & Packaging',
+    'custom-engineering':'Custom Engineering',
+    'industrial-machinery':'Industrial Machinery',
+    'other':'Other Products'
+  };
+  return names[key]||String(p.category||'Other Products');
+}
 function money(p){
   if(p.price===null||p.price===undefined||p.price===''||Number(p.price)===0)return 'Request quote';
   const n=Number(p.price);
@@ -143,7 +165,7 @@ function render(){
   const filtered=allProducts.filter(p=>{
     const cat=categoryFor(p);
     const q=searchInput.value.trim().toLowerCase();
-    return (activeCategory==='all'||cat===activeCategory) && (!q||String(p.name||'').toLowerCase().includes(q)||String(p.description||'').toLowerCase().includes(q));
+    return (activeCategory==='all'||cat===activeCategory) && (!q||String(p.name||'').toLowerCase().includes(q)||String(p.description||'').toLowerCase().includes(q)||String(p.category||'').toLowerCase().includes(q));
   });
   countEl.textContent=`${filtered.length} item${filtered.length===1?'':'s'}`;
   if(!filtered.length){productsEl.innerHTML='<div class="empty">No equipment matches your search.</div>';return;}
@@ -151,7 +173,7 @@ function render(){
     const url=`product.html?product=${encodeURIComponent(p.id||p.slug||'')}`;
     const chatUrl=`chat.html?product=${encodeURIComponent(p.id||p.slug||'')}&name=${encodeURIComponent(p.name||'TDM Equipment')}`;
     const image=imageFor(p), video=videoFor(p), media=mediaFor(p);
-    return `<article class="card"><a href="${escapeHtml(url)}" style="text-decoration:none;color:inherit"><div class="card-img">${mediaMarkup(p)}</div></a><div class="card-body"><span class="badge">${escapeHtml(p.category||'Equipment')}</span><h3>${escapeHtml(p.name||'TDM Equipment')}</h3><div class="desc">${escapeHtml(p.short_description||p.description||'TDM manufactured equipment.')}</div><div class="price">${money(p)}</div><div class="stock">${p.stock_quantity!==undefined&&p.stock_quantity!==null?`Stock: ${escapeHtml(String(p.stock_quantity))}`:'Made to order'}</div><div class="card-actions"><a class="btn" href="${escapeHtml(url)}">View Details</a></div></div></article>`;
+    return `<article class="card"><a href="${escapeHtml(url)}" style="text-decoration:none;color:inherit"><div class="card-img">${mediaMarkup(p)}</div></a><div class="card-body"><span class="badge">${escapeHtml(displayCategory(p))}</span><h3>${escapeHtml(p.name||'TDM Equipment')}</h3><div class="desc">${escapeHtml(p.short_description||p.description||'TDM manufactured equipment.')}</div><div class="price">${money(p)}</div><div class="stock">${p.stock_quantity!==undefined&&p.stock_quantity!==null?`Stock: ${escapeHtml(String(p.stock_quantity))}`:'Made to order'}</div><div class="card-actions"><a class="btn" href="${escapeHtml(url)}">View Details</a></div></div></article>`;
   }).join('');
 }
 
@@ -220,7 +242,7 @@ function renderDetail(p){
     ? `<div class="detail-video-wrap"><video src="${escapeHtml(first)}"${videoPoster ? ` poster="${escapeHtml(videoPoster)}"` : ''} controls playsinline preload="auto"></video></div>`
     : `<img src="${escapeHtml(first)}" alt="${escapeHtml(p.name||'TDM equipment')}" onerror="this.src='logo.png'">`;
   const chatUrl=`chat.html?product=${encodeURIComponent(p.id||p.slug||'')}&name=${encodeURIComponent(p.name||'TDM Equipment')}`;
-  box.innerHTML=`<a class="back-store" href="product.html">← Back to Store</a><section class="detail-card"><div class="detail-grid"><div><div class="detail-main-media" id="detailMain">${mainMedia}</div><div class="detail-gallery">${media.map((u,i)=>`<button type="button" onclick='selectDetailMedia(${JSON.stringify(u)},${JSON.stringify(poster)})'>${isVideo(u)?`<video src="${escapeHtml(u)}"${videoPoster ? ` poster="${escapeHtml(videoPoster)}"` : ''} muted preload="auto"></video>`:`<img src="${escapeHtml(u)}" alt="Media ${i+1}">`}</button>`).join('')}</div></div><div class="detail-info"><span class="badge">${escapeHtml(p.category||'Equipment')}</span><h1>${escapeHtml(p.name||'TDM Equipment')}</h1><div class="price">${money(p)}</div><p class="detail-description">${escapeHtml(p.description||p.short_description||'No additional description available.')}</p><p class="stock">${p.stock_quantity!==undefined&&p.stock_quantity!==null?`Stock available: ${escapeHtml(String(p.stock_quantity))}`:'Made to order'}</p><div class="detail-actions"><button class="btn primary" type="button" onclick='addToCart(${JSON.stringify({id:p.id||null,name:p.name||'TDM Equipment',price:Number(p.price)||0,image:poster,video,media})})'>Add to Cart</button><a class="btn" href="${chatUrl}">Contact Us</a></div></div></div></section>`;
+  box.innerHTML=`<a class="back-store" href="product.html">← Back to Store</a><section class="detail-card"><div class="detail-grid"><div><div class="detail-main-media" id="detailMain">${mainMedia}</div><div class="detail-gallery">${media.map((u,i)=>`<button type="button" onclick='selectDetailMedia(${JSON.stringify(u)},${JSON.stringify(poster)})'>${isVideo(u)?`<video src="${escapeHtml(u)}"${videoPoster ? ` poster="${escapeHtml(videoPoster)}"` : ''} muted preload="auto"></video>`:`<img src="${escapeHtml(u)}" alt="Media ${i+1}">`}</button>`).join('')}</div></div><div class="detail-info"><span class="badge">${escapeHtml(displayCategory(p))}</span><h1>${escapeHtml(p.name||'TDM Equipment')}</h1><div class="price">${money(p)}</div><p class="detail-description">${escapeHtml(p.description||p.short_description||'No additional description available.')}</p><p class="stock">${p.stock_quantity!==undefined&&p.stock_quantity!==null?`Stock available: ${escapeHtml(String(p.stock_quantity))}`:'Made to order'}</p><div class="detail-actions"><button class="btn primary" type="button" onclick='addToCart(${JSON.stringify({id:p.id||null,name:p.name||'TDM Equipment',price:Number(p.price)||0,image:poster,video,media})})'>Add to Cart</button><a class="btn" href="${chatUrl}">Contact Us</a></div></div></div></section>`;
 }
 
 function selectDetailMedia(u,poster){
