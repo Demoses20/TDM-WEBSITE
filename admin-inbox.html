@@ -12,14 +12,97 @@ main{max-width:900px;margin:20px auto;padding:0 14px}.chat-shell{background:#fff
 .layout{display:grid;grid-template-columns:250px 1fr;min-height:65vh}.threads{border-right:1px solid #eee;padding:10px;overflow:auto}.threads h3{font-size:13px;color:#777}.thread{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:13px;border:1px solid #f3e1cf;border-radius:12px;background:#fffaf5;margin-bottom:8px;cursor:pointer}.thread.active{background:#ffedd5;border-color:#f97316;box-shadow:inset 3px 0 #f97316}.thread-main{min-width:0}.thread b{display:block;font-size:14px;overflow-wrap:anywhere}.thread small{display:block;color:#777;line-height:1.45;margin-top:4px}.unread-badge{flex:0 0 auto;min-width:25px;height:25px;padding:0 7px;border-radius:99px;background:#dc2626;color:#fff;font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center}.threads h3{position:sticky;top:0;background:#fff;padding:8px 0;z-index:1}.enquiry-heading{font-size:12px;color:#9a3412;font-weight:700;margin:18px 2px 8px;padding-top:12px;border-top:1px solid #f1e5da}.customer-profile small{overflow-wrap:anywhere}.enquiry-card{background:#fffdf9}.msg .chat-image{cursor:zoom-in;object-fit:contain;background:#f8fafc}.image-viewer{display:none;position:fixed;inset:0;z-index:99;background:#000e;align-items:center;justify-content:center;padding:16px}.image-viewer.open{display:flex}.image-viewer img{max-width:100%;max-height:95vh;object-fit:contain;border-radius:8px}.image-viewer:after{content:"Tap anywhere to close";position:absolute;bottom:14px;color:#fff;font-size:13px}
 .conversation{display:flex;flex-direction:column;min-width:0;min-height:65vh}.messages{padding:16px;flex:1;overflow:auto;max-height:55vh;background:#fffdfb}.msg{max-width:85%;padding:10px 12px;border-radius:13px;margin:8px 0;background:#f1f5f9;overflow-wrap:anywhere}.msg.mine{margin-left:auto;background:#ffedd5}.msg small{display:block;color:#777;font-size:10px;margin-top:6px}.msg img,.msg video{max-width:100%;max-height:260px;border-radius:8px;display:block}.msg audio{max-width:100%}.composer{padding:12px;border-top:1px solid #eee;display:flex;gap:8px;flex-wrap:wrap}.composer textarea{width:100%;min-height:70px;resize:vertical;border:1px solid #ddd;border-radius:10px;padding:11px;font:inherit}.composer button,.pick{border:0;border-radius:9px;padding:10px 13px;background:#f97316;color:white;font-weight:700;cursor:pointer}.composer .secondary{background:#222}.composer button:disabled{opacity:.5}.hint{font-size:12px;color:#777;padding:0 12px 10px}.empty{padding:30px;text-align:center;color:#777}
 @media(max-width:650px){main{margin:10px auto;padding:0 8px}.layout{grid-template-columns:1fr;min-height:0}.threads{border-right:0;border-bottom:1px solid #eee;max-height:360px;padding:10px}.thread{padding:10px}.conversation{min-height:58vh}.messages{max-height:48vh;min-height:220px}.chat-shell{border-radius:14px}header{gap:8px;padding:10px}header .back{font-size:12px;padding:8px}header strong{font-size:14px}header small{font-size:12px}}
+
+/* TDM chat inbox refresh — scoped to chat pages only */
+:root{--tdm:#f97316;--tdm-dark:#9a3412;--tdm-ink:#3b1b0b;--tdm-pale:#fff0dc;--tdm-line:#f4d4b4}
+body{background:#fff8ef;color:#24170f}
+.chat-shell{border-color:var(--tdm-line);box-shadow:0 12px 35px #7c2d1212}
+.layout{grid-template-columns:minmax(220px,270px) minmax(0,1fr)}
+.threads{background:#fffaf4}
+.thread{background:#fff;border-color:#f3e4d5;border-radius:13px;gap:10px;padding:11px}
+.thread.active{background:#fff0dc;border-color:#fb923c;box-shadow:inset 3px 0 #f97316}
+.thread b{color:#332116;font-size:13px}
+.thread-state{display:flex;align-items:flex-end;flex-direction:column;gap:5px;flex:0 0 auto}
+.thread-state em{font-size:10px;font-style:normal;font-weight:700;color:#b45309}
+.thread-state em.read{color:#64748b}
+.chat-avatar{width:38px;height:38px;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex:0 0 38px;background:#ffedd5;border:1px solid #f4c99e}
+.chat-avatar img{width:100%;height:100%;object-fit:cover}
+.avatar-fallback{width:100%;height:100%;display:grid;place-items:center;font-size:15px;font-weight:800;color:#9a3412}
+.active-person{display:flex;align-items:center;gap:10px;min-width:0}
+.active-person>span:nth-child(2){min-width:0;flex:1}
+.active-person b{display:block;font-size:16px}
+.active-person small{display:block;color:#81756b;margin-top:3px;overflow-wrap:anywhere}
+.view-more{border:0;background:#fff0dc;color:#9a3412;border-radius:9px;padding:8px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+.conversation{min-height:70vh;background:#fff}
+.messages{background:#fffaf4;max-height:62vh;min-height:300px;scroll-behavior:smooth}
+.msg{max-width:min(84%,520px);padding:11px 13px;border-radius:17px 17px 17px 5px;margin:10px 0;background:#fff0dc;border:1px solid #f7d7b7;color:#4a2b18;box-shadow:0 2px 8px #78350f08}
+.msg.mine{margin-left:auto;border-radius:17px 17px 5px 17px;background:#9a3412;border-color:#7c2d12;color:#fff7ed}
+.msg .msg-body{font-size:14px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
+.msg small{color:#a18b78;font-size:10px}
+.msg.mine small{color:#fbd4b0}
+.media-card{position:relative;max-width:100%;margin-top:8px;overflow:hidden;border-radius:13px;background:#21160f;min-width:190px}
+.media-card img,.media-card video{display:block;width:100%;max-width:100%;max-height:300px;object-fit:contain;background:#21160f;border-radius:13px}
+.media-card video{min-height:130px}
+.image-card{background:#1d1712}
+.expand-media{position:absolute;top:8px;right:8px;width:31px;height:31px;border:0;border-radius:50%;background:#0008;color:white;font-size:19px;display:grid;place-items:center}
+.media-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;border:1px solid #ffffff66;border-radius:50%;background:#ffffff12;color:#fff;font-size:15px;backdrop-filter:blur(3px)}
+.media-controls{display:flex;align-items:center;gap:8px;padding:7px 10px;color:#fff;background:#21160f}
+.media-time{font-size:10px;white-space:nowrap;color:inherit}
+.media-controls input,.audio-track input{width:100%;accent-color:#fb923c;height:4px}
+.audio-card{display:flex;align-items:center;gap:9px;padding:12px;background:#fff4e6;color:#542c16;border:1px solid #f5d4b4;min-width:min(100%,330px)}
+.audio-card .media-play{position:static;transform:none;flex:0 0 34px;width:34px;height:34px;background:#9a3412;border:0}
+.audio-track{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+.audio-card select,.mute-btn{border:0;background:#ffe4c7;color:#78350f;border-radius:7px;padding:5px;font-size:11px}
+.mute-btn{font-size:16px}
+.chat-file{display:inline-block;color:inherit;padding:8px}
+.composer{display:block;position:relative;padding:12px;border-top:1px solid #f1e5da;background:#fff}
+.composer textarea{display:block;width:100%;min-height:58px;max-height:160px;resize:vertical;border:1px solid #eadfd5;border-radius:16px;padding:14px 54px 14px 14px;font:inherit;font-size:14px;outline:none;background:#fffdfa;color:#342317}
+.composer textarea:focus{border-color:#f5a45f;box-shadow:0 0 0 3px #f9731612}
+.composer-actions{position:absolute;right:21px;bottom:21px;display:flex;align-items:center;gap:12px}
+.icon-action{width:31px;height:31px;border:0!important;background:transparent!important;color:#9a3412!important;padding:0!important;font-size:26px;line-height:1;display:grid;place-items:center}
+.send-arrow{font-size:27px;font-weight:900;color:#9a3412!important}
+.attach-menu{display:none;position:absolute;left:14px;bottom:82px;z-index:8;background:#fff;border:1px solid #f1d5b9;border-radius:14px;box-shadow:0 12px 30px #43140722;padding:7px;min-width:190px}
+.attach-menu.open{display:grid}
+.attach-menu button{background:#fff!important;color:#482b18!important;text-align:left;padding:11px;border-radius:9px!important;font-size:13px}
+.attach-menu button:hover{background:#fff0dc!important}
+.attachment-preview{display:none;padding:0 0 10px}
+.attachment-preview.visible{display:block}
+.composer-preview{position:relative;display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;padding:5px 34px 5px 5px;border:1px solid #f1d5b9;border-radius:12px;background:#fff8ef;font-size:11px;color:#72513a}
+.composer-preview img,.composer-preview video{width:100px;height:100px;object-fit:cover;border-radius:8px;background:#21160f}
+.composer-preview .preview-audio-play{width:30px;height:30px;padding:0!important;border:0!important;border-radius:50%!important;background:#9a3412!important;color:#fff!important}.composer-preview audio{display:none}.composer-preview span{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview-remove{position:absolute;right:5px;top:5px;border:0;border-radius:50%;width:23px;height:23px;background:#9a3412;color:white;font-size:17px}
+.record-panel{display:none;align-items:center;gap:8px;padding:9px 0 0}
+.record-panel.visible{display:flex}
+.record-panel button{background:#fff0dc!important;color:#8a3412!important;border:1px solid #f1c99f!important;padding:9px 12px!important}
+.record-panel button.recording{background:#9a3412!important;color:white!important}
+.hint{font-size:11px;padding:7px 12px 10px;color:#8b7a6a}
+.image-viewer,.media-viewer,.messages-modal{display:none;position:fixed;inset:0;z-index:120;background:#120d09f5;align-items:center;justify-content:center;padding:14px}
+.media-viewer.open,.messages-modal.open{display:flex}
+.media-viewer-content{width:100%;height:100%;display:grid;place-items:center}
+.media-viewer-content img,.media-viewer-content video{max-width:100%;max-height:90vh;object-fit:contain}
+.modal-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:15px;width:42px;height:42px;border:0;border-radius:50%;background:#fff;color:#4a2412;font-size:27px;z-index:2}
+.messages-modal{background:#fff8ef;padding:0;align-items:stretch}
+.messages-modal-inner{width:min(100%,900px);height:100%;margin:auto;background:#fff;display:flex;flex-direction:column}
+.messages-modal-head{padding:14px 60px 12px 16px;border-bottom:1px solid #f1dfce;position:relative}
+.messages-modal-head strong{display:block;color:#87320f;margin-bottom:9px}
+.messages-modal-head input{width:100%;padding:11px 13px;border:1px solid #ead8c6;border-radius:11px;font:inherit}
+.expanded-messages{padding:14px;overflow:auto;flex:1;background:#fffaf4}
+@media(max-width:650px){main{margin:8px auto;padding:0 7px}.layout{grid-template-columns:1fr}.threads{border-right:0;border-bottom:1px solid #eee;max-height:250px}.conversation{min-height:58vh}.messages{max-height:52vh;min-height:240px;padding:11px}.msg{max-width:90%}.chat-shell{border-radius:15px}header{gap:8px;padding:10px}header .back{font-size:12px;padding:8px}header strong{font-size:14px}header small{font-size:12px}.view-more{padding:7px;font-size:10px}}
+
+.fullscreen-player{width:100%;max-width:1100px}.fullscreen-player video{width:100%;max-height:82vh;background:#100c09}.fullscreen-controls{display:flex;align-items:center;gap:12px;color:#fff;padding:12px}.fullscreen-controls button{border:0;border-radius:50%;width:38px;height:38px;background:#ffffff18;color:#fff;font-size:16px}.fullscreen-controls input{flex:1;accent-color:#fb923c}.expanded-profile{margin-bottom:8px}
 </style></head><body>
 <header><a href="admin-dashboard.html"><img src="logo.png" alt="TDM"></a><div><strong>TDM Manufacturing Admin</strong><small>Customer support inbox</small></div><a class="back" href="admin-dashboard.html">← Admin Dashboard</a></header>
 <main><section class="chat-shell"><div class="chat-top"><h1>Customer Inbox</h1><p>Reply to customer enquiries and product conversations.</p></div>
 <div class="layout"><aside class="threads"><h3>CUSTOMER PROFILES</h3><div id="threadList">Loading…</div><div class="enquiry-heading">ENQUIRIES FOR SELECTED CUSTOMER</div><div id="enquiryList"><div class="empty">Select a customer above.</div></div></aside>
 <section class="conversation"><div id="activeTitle" class="chat-top"><b>Select a conversation</b></div><div class="messages" id="messages"><div class="empty">Sign in to start a conversation with TDM.</div></div>
-<div class="composer"><textarea id="messageText" placeholder="Write a message…"></textarea>
-<label class="pick" for="attachment">＋ Photo / Video / File</label><input id="attachment" type="file" accept="image/*,video/*" hidden>
-<button id="recordBtn" class="secondary" type="button">🎙 Voice note</button><button id="sendBtn" type="button">Send</button></div><div class="hint" id="chatStatus">Photos, videos and voice notes up to 50 MB.</div></section></div></section></main><div id="imageViewer" class="image-viewer" aria-hidden="true"><img id="imageViewerImg" alt="Full-size chat attachment"></div>
+<div class="composer">
+<div class="attachment-preview" id="attachmentPreview"></div>
+<textarea id="messageText" placeholder="Write a message…" aria-label="Write a message"></textarea>
+<div class="composer-actions"><button id="attachBtn" class="icon-action" type="button" aria-label="Add media">＋</button><button id="sendBtn" class="icon-action send-arrow" type="button" aria-label="Send message">↑</button></div>
+<div class="attach-menu" id="attachMenu"><button id="menuImage" type="button">▧ &nbsp; Choose image</button><button id="menuVideo" type="button">▹ &nbsp; Choose video</button><button id="menuVoice" type="button">🎙 &nbsp; Record voice note</button></div>
+<input id="attachment" type="file" accept="image/*,video/*" hidden>
+<div class="record-panel" id="recordPanel"><span id="recordState">Ready to record</span><button id="recordBtn" type="button">Record</button><button id="recordListen" type="button" hidden>▶ Listen</button><button id="recordSend" type="button" hidden>Send voice note</button></div>
+</div><div class="hint" id="chatStatus">Images, videos and voice notes up to 50 MB.</div></section></div></section></main><div id="mediaViewer" class="media-viewer" aria-hidden="true"><button id="mediaClose" class="modal-close" type="button" aria-label="Close">×</button><div class="media-viewer-content"></div></div><div id="messagesModal" class="messages-modal" aria-hidden="true"><div class="messages-modal-inner"><div class="messages-modal-head"><div id="expandedProfile" class="expanded-profile"></div><strong>Conversation messages</strong><input id="messageSearch" type="search" placeholder="Search messages…"><button id="messagesClose" class="modal-close" type="button" aria-label="Close">×</button></div><div id="expandedMessages" class="expanded-messages"></div></div></div>
 <script src="tdm-chat.js"></script>
 <script id="tdm-no-pinch-zoom">
 (function () {
