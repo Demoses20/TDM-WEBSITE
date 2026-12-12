@@ -32,7 +32,76 @@ hero{max-width:1100px;margin:auto;padding:30px 16px 18px}.hero h1{margin:0 0 8px
 .video-play.playing{opacity:.45}
 .detail-video-wrap{width:100%;height:100%;display:block;overflow:hidden}
 .detail-video-wrap video{display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center;border-radius:0}
-</style></head>
+</style>
+<style id="tdm-compact-store-hero">
+.hero {
+  max-width:none;
+  width:100%;
+  margin:0;
+  padding:15px clamp(12px,3vw,24px) 14px;
+  display:grid;
+  grid-template-columns:minmax(0,0.95fr) minmax(0,1.05fr);
+  grid-template-rows:auto auto;
+  column-gap:18px;
+  align-items:center;
+  background:linear-gradient(112deg,#54200f 0%,#87320f 54%,#c64b0c 100%);
+  color:#fff7ed;
+  border-bottom:3px solid #fb923c;
+}
+.hero h1 {
+  grid-column:1;
+  grid-row:1;
+  margin:0 0 5px;
+  color:#fff;
+  font-size:clamp(20px,3vw,27px);
+  line-height:1.12;
+  letter-spacing:-.45px;
+}
+.hero p {
+  grid-column:1;
+  grid-row:2;
+  margin:0;
+  max-width:460px;
+  color:#ffead8;
+  font-size:13px;
+  line-height:1.4;
+}
+.hero .search {
+  grid-column:2;
+  grid-row:1 / span 2;
+  margin:0;
+  padding:4px;
+  border:1px solid rgba(255,255,255,.48);
+  border-radius:12px;
+  background:#fff;
+  box-shadow:0 7px 18px rgba(48,16,5,.18);
+}
+.hero .search input { min-width:0; padding:10px 11px; font-size:14px; color:#222; }
+.hero .search button {
+  min-height:40px;
+  padding:0 15px;
+  border-radius:9px;
+  background:#a83b0b;
+  color:#fff;
+  font-weight:800;
+}
+@media(max-width:520px) {
+  .hero { padding:13px 12px 12px; column-gap:10px; }
+  .hero h1 { font-size:19px; }
+  .hero p { font-size:11.5px; line-height:1.35; }
+  .hero .search input { padding:8px 7px; font-size:12px; }
+  .hero .search button { min-height:36px; padding:0 10px; font-size:12px; }
+}
+@media(max-width:360px) {
+  .hero { grid-template-columns:1fr; row-gap:9px; }
+  .hero h1,.hero p,.hero .search { grid-column:1; }
+  .hero h1 { grid-row:1; }
+  .hero p { grid-row:2; }
+  .hero .search { grid-row:3; }
+}
+</style>
+
+</head>
 <body>
 <header class="tdm-app-header">
   <a class="tdm-brand" href="index.html" aria-label="TDM Manufacturing Home">
