@@ -108,8 +108,8 @@ hero{max-width:1100px;margin:auto;padding:30px 16px 18px}.hero h1{margin:0 0 8px
 .detail-info{padding:18px;min-width:0}
 .detail-info h1{font-size:clamp(22px,2.3vw,29px);line-height:1.16;margin:7px 0 9px;overflow-wrap:anywhere}
 .detail-main-media{height:clamp(260px,38vw,390px);min-height:260px}
-.detail-video-wrap{position:relative;width:100%;height:100%;overflow:hidden;background:#171717}
-.detail-video-wrap video{width:100%;height:100%;object-fit:contain;background:#171717}
+.detail-video-wrap{position:relative;width:100%;height:100%;overflow:hidden;background:transparent}
+.detail-video-wrap video{width:100%;height:100%;object-fit:cover;object-position:center;background:transparent}
 .tdm-video-toggle{
  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
  width:36px;height:36px;border:1px solid rgba(255,255,255,.92);border-radius:50%;
@@ -129,29 +129,12 @@ hero{max-width:1100px;margin:auto;padding:30px 16px 18px}.hero h1{margin:0 0 8px
 .tdm-review-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid #f2e5d8}
 .tdm-review-heading>div:first-child{min-width:0}
 .tdm-review-heading strong{display:block;font-size:14px;color:#263241}
-.tdm-review-heading small,.tdm-review-note{display:block;color:#7a7f86;font-size:10px;line-height:1.35;margin-top:3px}
-.tdm-review-score{text-align:right;flex:0 0 auto}
+.tdm-review-heading small,.tdm-review-score{text-align:right;flex:0 0 auto}
 .tdm-review-score b{display:block;font-size:18px;color:#9a3412}
 .tdm-stars{display:inline-flex;gap:1px;color:#cbd0d5;font-size:13px;letter-spacing:0}
 .tdm-stars .is-filled{color:#f59e0b}
 .tdm-review-score small{display:block;font-size:9px;color:#777}
-.tdm-review-form{padding:9px 0 7px}
-.tdm-review-label{display:block;font-size:11px;font-weight:800;color:#4b5563;margin-bottom:3px}
-.tdm-rating-picker{display:flex;gap:3px;margin-bottom:7px}
-.tdm-rate-star{border:0;background:transparent;color:#cbd0d5;font-size:24px;line-height:1;padding:0 3px;cursor:pointer}
-.tdm-rate-star.selected{color:#f59e0b}
-.tdm-review-fields{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:7px}
-.tdm-review-fields input,.tdm-review-fields textarea{width:100%;min-width:0;border:1px solid #e6e0d9;border-radius:8px;padding:8px;font:inherit;font-size:11px;background:#fff;color:#263241;box-sizing:border-box}
-.tdm-review-fields textarea{resize:vertical;min-height:38px}
-.tdm-submit-review{margin-top:7px;border:0;border-radius:8px;padding:8px 13px;background:linear-gradient(100deg,#c64b0c,#f97316);color:#fff;font-size:11px;font-weight:800;cursor:pointer}
-.tdm-review-note{margin-top:5px}
-.tdm-review-list{display:grid;gap:6px;max-height:210px;overflow:auto}
 .tdm-no-reviews{font-size:11px;color:#858585;margin:7px 0}
-.tdm-review-item{border-top:1px solid #f0e8df;padding:7px 0}
-.tdm-review-item-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.tdm-review-item-top strong{font-size:11px;color:#374151}
-.tdm-review-item p{font-size:11px;line-height:1.4;color:#5b6068;margin:4px 0}
-.tdm-review-item small{font-size:9px;color:#929292}
 .tdm-toast-card{position:fixed;left:50%;bottom:94px;transform:translate(-50%,14px);opacity:0;pointer-events:none;z-index:10050;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(92vw,420px);padding:11px 15px;border:1px solid #f4c28f;border-radius:14px;background:#fffaf4;color:#71320f;box-shadow:0 10px 30px rgba(80,35,8,.18);font-size:13px;font-weight:700;transition:opacity .18s ease,transform .18s ease}
 .tdm-toast-card.show{opacity:1;transform:translate(-50%,0)}
 .tdm-toast-icon{width:25px;height:25px;flex:0 0 25px;border-radius:50%;display:grid;place-items:center;background:#f97316;color:#fff;font-weight:900}
@@ -170,8 +153,7 @@ hero{max-width:1100px;margin:auto;padding:30px 16px 18px}.hero h1{margin:0 0 8px
 @media(max-width:360px){
  .detail-actions{gap:6px}
  .detail-actions .btn{font-size:12px;padding:10px 5px}
- .tdm-review-fields{grid-template-columns:1fr}
- .tdm-review-heading strong{font-size:12px}
+  .tdm-review-heading strong{font-size:12px}
 }
 </style>
 
@@ -184,6 +166,19 @@ hero{max-width:1100px;margin:auto;padding:30px 16px 18px}.hero h1{margin:0 0 8px
 .video-play span{border-top-width:6px;border-bottom-width:6px;border-left-width:9px}
 </style>
 
+<style id="tdm-verified-review-readonly">
+.tdm-public-review-list{display:grid;gap:0;max-height:360px;overflow:auto}
+.tdm-public-review{padding:10px 0;border-top:1px solid #f0e8df}
+.tdm-public-review-top{display:flex;align-items:center;gap:8px;min-width:0}
+.tdm-review-avatar{position:relative;width:34px;height:34px;flex:0 0 34px;border-radius:50%;overflow:hidden;background:#fff0e3;border:1px solid #f4c28f;display:grid;place-items:center}
+.tdm-review-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.tdm-review-initials{display:grid;width:100%;height:100%;place-items:center;font-size:11px;font-weight:800;color:#9a3412}
+.tdm-review-author{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.tdm-review-author strong{font-size:11px;color:#303744;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdm-review-author small{font-size:9px;color:#888}
+.tdm-public-review p{font-size:12px;line-height:1.45;color:#555;margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tdm-no-reviews{font-size:11px;color:#858585;margin:10px 0}
+</style>
 </head>
 <body>
 <header class="tdm-app-header">
@@ -307,11 +302,27 @@ function toggleCardVideo(event,button){
 }
 
 function tdmCardReviewSummary(p){
-  const id=String(p.id||p.slug||p.name||'tdm-product');
-  const rows=tdmReadProductReviews(id);
-  if(!rows.length)return '<div class="tdm-card-review-summary"><span class="tdm-card-stars">☆☆☆☆☆</span><small>Be the first to review</small></div>';
-  const avg=rows.reduce((sum,r)=>sum+(Number(r.rating)||0),0)/rows.length;
-  return `<div class="tdm-card-review-summary"><span class="tdm-card-stars">${'★'.repeat(Math.round(avg))}${'☆'.repeat(5-Math.round(avg))}</span><small>${avg.toFixed(1)} · ${rows.length} ${rows.length===1?'review':'reviews'}</small></div>`;
+  const id=String(p.id||p.slug||'');
+  return `<div class="tdm-card-review-summary" data-tdm-card-review="${escapeHtml(id)}"><span class="tdm-card-stars">☆☆☆☆☆</span><small>Verified reviews</small></div>`;
+}
+async function loadTdmCardReviewSummaries(){
+  if(!supabaseClient)return;
+  try{
+    const {data,error}=await supabaseClient.from('product_reviews_public').select('product_id,rating').limit(2000);
+    if(error)throw error;
+    const grouped={};
+    (data||[]).forEach(r=>{
+      const id=String(r.product_id||'');
+      if(!id)return;
+      if(!grouped[id])grouped[id]=[];
+      grouped[id].push(Number(r.rating)||0);
+    });
+    document.querySelectorAll('[data-tdm-card-review]').forEach(el=>{
+      const rows=grouped[el.dataset.tdmCardReview]||[];
+      const avg=rows.length?rows.reduce((a,b)=>a+b,0)/rows.length:0;
+      el.innerHTML=`<span class="tdm-card-stars">${'★'.repeat(Math.round(avg))}${'☆'.repeat(5-Math.round(avg))}</span><small>${rows.length?`${avg.toFixed(1)} · ${rows.length} ${rows.length===1?'review':'reviews'}`:'No reviews yet'}</small>`;
+    });
+  }catch(e){console.warn('TDM card review summaries unavailable:',e.message);}
 }
 
 function render(){
@@ -335,6 +346,7 @@ function render(){
     const image=imageFor(p), video=videoFor(p), media=mediaFor(p);
     return `<article class="card"><a href="${escapeHtml(url)}" style="text-decoration:none;color:inherit"><div class="card-img">${mediaMarkup(p)}</div></a><div class="card-body"><span class="badge">${escapeHtml(displayCategory(p))}</span><h3>${escapeHtml(p.name||'TDM Equipment')}</h3><div class="desc">${escapeHtml(p.short_description||p.description||'TDM manufactured equipment.')}</div>${tdmCardReviewSummary(p)}<div class="price">${money(p)}</div><div class="stock">${p.stock_quantity!==undefined&&p.stock_quantity!==null?`Stock: ${escapeHtml(String(p.stock_quantity))}`:'Made to order'}</div><div class="card-actions"><a class="btn" href="${escapeHtml(url)}">View Details</a></div></div></article>`;
   }).join('');
+  loadTdmCardReviewSummaries();
 }
 
 function updateProductSEO(p){
@@ -405,6 +417,7 @@ function renderDetail(p){
   window.tdmReviewCurrentProductId=String(p.id||p.slug||p.name||'tdm-product');
   window.tdmReviewRating=0;
   box.innerHTML=`<a class="back-store" href="product.html">← Back to Store</a><section class="detail-card"><div class="detail-grid"><div><div class="detail-main-media" id="detailMain">${mainMedia}</div><div class="detail-gallery">${media.map((u,i)=>`<button type="button" onclick='selectDetailMedia(${JSON.stringify(u)},${JSON.stringify(poster)})'>${isVideo(u)?`<video src="${escapeHtml(u)}"${videoPoster ? ` poster="${escapeHtml(videoPoster)}"` : ''} muted preload="metadata"></video>`:`<img src="${escapeHtml(u)}" alt="Media ${i+1}">`}</button>`).join('')}</div></div><div class="detail-info"><span class="badge">${escapeHtml(displayCategory(p))}</span><h1>${escapeHtml(p.name||'TDM Equipment')}</h1><div class="detail-price-stock"><div class="price">${money(p)}</div><p class="stock">${p.stock_quantity!==undefined&&p.stock_quantity!==null?`Stock: ${escapeHtml(String(p.stock_quantity))}`:'Made to order'}</p></div><p class="detail-description">${escapeHtml(p.description||p.short_description||'No additional description available.')}</p><div class="detail-actions"><button class="btn primary" type="button" onclick='addToCart(${JSON.stringify({id:p.id||null,name:p.name||'TDM Equipment',price:Number(p.price)||0,image:poster,video,media})})'>Add to Cart</button><a class="btn" href="${chatUrl}">Contact TDM</a></div>${renderTdmReviews(p)}</div></div></section>`;
+  loadTdmPublicReviews(p);
 }
 
 function selectDetailMedia(u,poster){
@@ -416,70 +429,59 @@ function selectDetailMedia(u,poster){
 }
 
 
-function tdmReviewStorageKey(productId){
-  return 'tdm_product_reviews_v1_'+String(productId||'product').replace(/[^a-zA-Z0-9_-]/g,'_');
-}
-function tdmReadProductReviews(productId){
-  try{
-    const rows=JSON.parse(localStorage.getItem(tdmReviewStorageKey(productId))||'[]');
-    return Array.isArray(rows)?rows:[];
-  }catch(e){return [];}
-}
+
 function tdmStars(value){
   const n=Math.max(0,Math.min(5,Number(value)||0));
   return '★★★★★'.split('').map((star,i)=>`<span class="${i<n?'is-filled':''}">${star}</span>`).join('');
 }
 function renderTdmReviews(p){
-  const id=String(p.id||p.slug||p.name||'tdm-product');
-  const rows=tdmReadProductReviews(id);
-  const avg=rows.length?rows.reduce((sum,r)=>sum+(Number(r.rating)||0),0)/rows.length:0;
+  const id=String(p.id||p.slug||'');
   return `<section class="tdm-review-panel" data-product-review="${escapeHtml(id)}">
-    <div class="tdm-review-heading"><div><strong>Customer ratings &amp; reviews</strong><small>Share your experience with this product</small></div><div class="tdm-review-score"><b>${rows.length?avg.toFixed(1):'—'}</b><span class="tdm-stars">${tdmStars(Math.round(avg))}</span><small>${rows.length} ${rows.length===1?'review':'reviews'}</small></div></div>
-    <div class="tdm-review-form">
-      <label class="tdm-review-label">Your rating</label>
-      <div class="tdm-rating-picker" role="group" aria-label="Choose a rating">${[1,2,3,4,5].map(n=>`<button type="button" class="tdm-rate-star" data-rating="${n}" aria-label="${n} star${n>1?'s':''}" onclick="setTdmReviewRating(${n})">★</button>`).join('')}</div>
-      <div class="tdm-review-fields"><input id="tdmReviewerName" type="text" maxlength="60" placeholder="Your name (optional)" aria-label="Your name"><textarea id="tdmReviewText" rows="2" maxlength="700" placeholder="Write a short product review..." aria-label="Write a product review"></textarea></div>
-      <button class="tdm-submit-review" type="button" onclick="submitTdmReview()">Submit review</button>
-      <small class="tdm-review-note">Preview mode: reviews are saved only in this browser until the review database is connected.</small>
+    <div class="tdm-review-heading">
+      <div><strong>Customer ratings &amp; reviews</strong><small>Verified customers who received this product</small></div>
+      <div class="tdm-review-score"><b>—</b><span class="tdm-stars">☆☆☆☆☆</span><small>0 reviews</small></div>
     </div>
-    <div class="tdm-review-list" id="tdmReviewList">${renderTdmReviewRows(rows)}</div>
+    <div class="tdm-public-review-list" id="tdmPublicReviewList"><p class="tdm-no-reviews">Loading customer reviews…</p></div>
   </section>`;
 }
-function renderTdmReviewRows(rows){
-  if(!rows.length)return '<p class="tdm-no-reviews">No reviews yet. Be the first to review this product.</p>';
-  return rows.slice().reverse().map(r=>`<article class="tdm-review-item"><div class="tdm-review-item-top"><strong>${escapeHtml(r.name||'TDM Customer')}</strong><span class="tdm-stars">${tdmStars(r.rating)}</span></div><p>${escapeHtml(r.text||'')}</p><small>${escapeHtml(r.date||'')}</small></article>`).join('');
+function renderTdmPublicReviewRows(rows){
+  if(!rows.length)return '<p class="tdm-no-reviews">No verified reviews yet.</p>';
+  return rows.map(r=>{
+    const name=escapeHtml(r.customer_name||'Verified TDM Customer');
+    const avatar=r.avatar_url?`<img src="${escapeHtml(r.avatar_url)}" alt="${name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">`:'';
+    const initials=escapeHtml((r.customer_name||'TDM').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase());
+    const date=r.created_at?new Date(r.created_at).toLocaleDateString():'';
+    return `<article class="tdm-public-review">
+      <div class="tdm-public-review-top">
+        <span class="tdm-review-avatar">${avatar}<span class="tdm-review-initials" ${r.avatar_url?'style="display:none"':''}>${initials}</span></span>
+        <span class="tdm-review-author"><strong>${name}</strong><small>Verified purchase · ${escapeHtml(date)}</small></span>
+        <span class="tdm-stars">${tdmStars(r.rating)}</span>
+      </div>
+      <p>${escapeHtml(r.review_text||'')}</p>
+    </article>`;
+  }).join('');
 }
-function setTdmReviewRating(n){
-  window.tdmReviewRating=Math.max(1,Math.min(5,Number(n)||0));
-  document.querySelectorAll('.tdm-rate-star').forEach(btn=>{
-    const active=Number(btn.dataset.rating)<=window.tdmReviewRating;
-    btn.classList.toggle('selected',active);
-    btn.setAttribute('aria-pressed',active?'true':'false');
-  });
-}
-function submitTdmReview(){
-  const id=window.tdmReviewCurrentProductId;
-  const rating=Number(window.tdmReviewRating)||0;
-  const name=(document.getElementById('tdmReviewerName')?.value||'').trim();
-  const textValue=(document.getElementById('tdmReviewText')?.value||'').trim();
-  if(!rating){showToast('Please select a star rating first.');return;}
-  if(!textValue){showToast('Please write a short review before submitting.');return;}
-  const rows=tdmReadProductReviews(id);
-  rows.push({rating,name:name||'TDM Customer',text:textValue,date:new Date().toLocaleDateString()});
-  try{localStorage.setItem(tdmReviewStorageKey(id),JSON.stringify(rows));}
-  catch(e){showToast('Unable to save this review on this device.');return;}
-  const list=document.getElementById('tdmReviewList');
-  if(list)list.innerHTML=renderTdmReviewRows(rows);
-  const panel=document.querySelector('.tdm-review-panel');
-  if(panel){
-    const avg=rows.reduce((sum,r)=>sum+(Number(r.rating)||0),0)/rows.length;
-    const score=panel.querySelector('.tdm-review-score');
-    if(score)score.innerHTML=`<b>${avg.toFixed(1)}</b><span class="tdm-stars">${tdmStars(Math.round(avg))}</span><small>${rows.length} ${rows.length===1?'review':'reviews'}</small>`;
+async function loadTdmPublicReviews(p){
+  const productId=String(p.id||p.slug||'');
+  if(!productId||!supabaseClient)return;
+  try{
+    const {data,error}=await supabaseClient.from('product_reviews_public')
+      .select('id,order_id,product_id,rating,review_text,customer_name,avatar_url,created_at')
+      .eq('product_id',productId).order('created_at',{ascending:false}).limit(100);
+    if(error)throw error;
+    const rows=Array.isArray(data)?data:[];
+    const score=document.querySelector('.tdm-review-score');
+    if(score){
+      const avg=rows.length?rows.reduce((n,r)=>n+Number(r.rating||0),0)/rows.length:0;
+      score.innerHTML=`<b>${rows.length?avg.toFixed(1):'—'}</b><span class="tdm-stars">${tdmStars(Math.round(avg))}</span><small>${rows.length} ${rows.length===1?'review':'reviews'}</small>`;
+    }
+    const list=document.getElementById('tdmPublicReviewList');
+    if(list)list.innerHTML=renderTdmPublicReviewRows(rows);
+  }catch(e){
+    console.warn('TDM public reviews could not be loaded:',e.message);
+    const list=document.getElementById('tdmPublicReviewList');
+    if(list)list.innerHTML='<p class="tdm-no-reviews">Customer reviews are temporarily unavailable.</p>';
   }
-  const field=document.getElementById('tdmReviewText');if(field)field.value='';
-  const nameField=document.getElementById('tdmReviewerName');if(nameField)nameField.value='';
-  window.tdmReviewRating=0;setTdmReviewRating(0);
-  showToast('Thank you. Your review has been added on this device.');
 }
 function toggleTdmDetailVideo(button){
   const wrap=button?.closest('.detail-video-wrap');
@@ -645,3 +647,5 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-work
 
 </body>
 </html>
+
+

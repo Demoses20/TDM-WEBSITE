@@ -252,6 +252,23 @@ button,
 
   <link rel="manifest" href="manifest.json">
   <script src="pwa-install.js"></script>
+
+<style id="tdm-order-review-console">
+.tdm-order-review{margin-top:16px;padding:13px;border:1px solid #f4d5b8;border-radius:13px;background:#fffaf4}
+.tdm-order-review-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#71320f}
+.tdm-order-review-title b,.tdm-order-review> b{font-size:14px}
+.tdm-order-review-verified{font-size:10px;color:#15803d;background:#dcfce7;border-radius:99px;padding:4px 8px;font-weight:800}
+.tdm-order-review-hint,.tdm-review-locked p{font-size:12px;color:#666;line-height:1.45;margin:7px 0}
+.tdm-review-locked small{font-size:11px;color:#9a3412}
+.tdm-order-rating-picker{display:flex;gap:5px;margin:8px 0}
+.tdm-order-star{border:0;background:transparent;color:#cbd0d5;font-size:28px;line-height:1;padding:0 2px;cursor:pointer}
+.tdm-order-star.selected{color:#f59e0b}
+.tdm-order-review textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #f1c18f;border-radius:10px;padding:10px;font:inherit;font-size:13px;resize:vertical;min-height:72px;background:#fff}
+.tdm-order-review-submit{margin-top:9px;background:linear-gradient(100deg,#c64b0c,#f97316);padding:10px 14px;border-radius:9px}
+.tdm-order-review-submit:disabled{opacity:.65;cursor:wait}
+.tdm-order-review-status{display:block;font-size:11px;color:#15803d;margin-top:7px}
+</style>
+
 </head>
 
 
@@ -452,6 +469,71 @@ button,
 })();
 
 
+
+function renderOrderReviewConsole(order,review){
+  const id=String(order.id||'');
+  const safeId=tdmEsc(id);
+  const delivered=String(order.status||'').toLowerCase()==='delivered';
+  if(!delivered){
+    return `<div class="tdm-order-review tdm-review-locked"><b>⭐ Product review</b><p>Rating and review will become available here after this order is marked Delivered.</p></div>`;
+  }
+  if(!order.delivered_at){
+    return `<div class="tdm-order-review tdm-review-locked"><b>⭐ Product review</b><p>Your order is marked Delivered. The review availability timer is waiting for a delivery timestamp from the order system.</p></div>`;
+  }
+  const unlockAt=new Date(new Date(order.delivered_at).getTime()+30*60*1000);
+  if(!review && Date.now()<unlockAt.getTime()){
+    return `<div class="tdm-order-review tdm-review-locked"><b>⭐ Your product review</b><p>Thank you for receiving your order. Your review console will unlock 30 minutes after delivery.</p><small>Available: ${tdmEsc(unlockAt.toLocaleString())}</small></div>`;
+  }
+  const rating=Number(review?.rating)||0;
+  const reviewText=review?.review_text||'';
+  const label=review?'Edit your rating & review':'Rate this purchased product';
+  return `<div class="tdm-order-review">
+    <div class="tdm-order-review-title"><b>⭐ ${label}</b><span class="tdm-order-review-verified">Verified order</span></div>
+    <p class="tdm-order-review-hint">${review?'You can update your review for this order at any time.':'Your review will appear on this product’s store page after submission.'}</p>
+    <div class="tdm-order-rating-picker" role="group" aria-label="Choose a product rating" data-order-rating="${safeId}">
+      ${[1,2,3,4,5].map(n=>`<button type="button" class="tdm-order-star ${n<=rating?'selected':''}" aria-label="${n} stars" aria-pressed="${n<=rating?'true':'false'}" onclick="setOrderReviewRating('${safeId}',${n})">★</button>`).join('')}
+    </div>
+    <input type="hidden" id="tdmReviewRating_${safeId}" value="${rating}">
+    <textarea id="tdmReviewText_${safeId}" rows="3" maxlength="1200" placeholder="Share your experience with this product...">${tdmEsc(reviewText)}</textarea>
+    <button type="button" class="tdm-order-review-submit" id="tdmReviewSubmit_${safeId}" onclick="submitOrderReview('${safeId}')">${review?'Save changes':'Submit rating & review'}</button>
+    <small class="tdm-order-review-status" id="tdmReviewStatus_${safeId}"></small>
+  </div>`;
+}
+function setOrderReviewRating(orderId,rating){
+  const input=document.getElementById('tdmReviewRating_'+orderId);
+  if(input)input.value=String(Math.max(1,Math.min(5,Number(rating)||1)));
+  const group=Array.from(document.querySelectorAll('[data-order-rating]')).find(el=>el.getAttribute('data-order-rating')===String(orderId));
+  if(group)group.querySelectorAll('.tdm-order-star').forEach((button,index)=>{
+    const selected=index<Number(rating);
+    button.classList.toggle('selected',selected);
+    button.setAttribute('aria-pressed',selected?'true':'false');
+  });
+}
+async function submitOrderReview(orderId){
+  const rating=Number(document.getElementById('tdmReviewRating_'+orderId)?.value||0);
+  const reviewText=(document.getElementById('tdmReviewText_'+orderId)?.value||'').trim();
+  const status=document.getElementById('tdmReviewStatus_'+orderId);
+  const button=document.getElementById('tdmReviewSubmit_'+orderId);
+  if(!rating){if(status)status.textContent='Please select a star rating.';return;}
+  if(!reviewText){if(status)status.textContent='Please write a short review.';return;}
+  if(button){button.disabled=true;button.textContent='Saving…';}
+  try{
+    const client=tdmCustomerClient();
+    const result=await client.rpc('tdm_submit_order_review',{
+      p_order_id:String(orderId),
+      p_rating:rating,
+      p_review_text:reviewText
+    });
+    if(result.error)throw result.error;
+    if(status)status.textContent='Your verified review has been saved.';
+    await loadOrders(window.tdmOrdersUser);
+  }catch(error){
+    console.error('TDM order review submission:',error);
+    if(status)status.textContent=error.message||'Could not save your review. Please try again.';
+    if(button){button.disabled=false;button.textContent='Try again';}
+  }
+}
+
 async function loadOrders(user){
 
   const ordersContainer =
@@ -465,7 +547,7 @@ async function loadOrders(user){
     await client
       .from("Orders")
       .select(
-        "id,product_name,quantity,total_amount,status,created_at,shipping_address,shipping_city,shipping_state,shipping_country,payment_status,tracking_number"
+        "id,product_name,product_id,quantity,total_amount,status,delivered_at,created_at,shipping_address,shipping_city,shipping_state,shipping_country,payment_status,tracking_number"
       )
       .eq(
         "user_id",
@@ -490,6 +572,23 @@ async function loadOrders(user){
     Array.isArray(result.data)
       ? result.data
       : [];
+
+  window.tdmOrdersUser = user;
+  const reviewsByOrder = {};
+  if(orders.length){
+    try{
+      const reviewResult = await client
+        .from("product_reviews_public")
+        .select("id,order_id,product_id,rating,review_text,customer_name,avatar_url,created_at,updated_at")
+        .in("order_id", orders.map(o => String(o.id)));
+      if(reviewResult.error) throw reviewResult.error;
+      (reviewResult.data||[]).forEach(review => {
+        reviewsByOrder[String(review.order_id)] = review;
+      });
+    }catch(reviewError){
+      console.warn("TDM order reviews unavailable:",reviewError.message);
+    }
+  }
 
 
   /*
@@ -728,12 +827,27 @@ async function loadOrders(user){
 
           </p>
 
+          ${renderOrderReviewConsole(order,reviewsByOrder[String(order.id)]||null)}
+
         </section>
 
       `;
 
     }).join("");
 
+
+  // Automatically refresh the page when the first delivered order reaches its review unlock time.
+  clearTimeout(window.__tdmReviewUnlockTimer);
+  const nextUnlock = orders
+    .filter(o => String(o.status||"").toLowerCase()==="delivered" && o.delivered_at && !reviewsByOrder[String(o.id)])
+    .map(o => new Date(o.delivered_at).getTime() + 30*60*1000)
+    .filter(t => Number.isFinite(t) && t > Date.now())
+    .sort((a,b)=>a-b)[0];
+  if(nextUnlock){
+    window.__tdmReviewUnlockTimer = setTimeout(() => {
+      if(window.tdmOrdersUser) loadOrders(window.tdmOrdersUser);
+    }, Math.min(nextUnlock-Date.now()+1000, 2147483000));
+  }
 
   /*
     Listen for changes to this customer's orders.
