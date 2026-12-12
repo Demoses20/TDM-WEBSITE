@@ -71,10 +71,10 @@ body{background:#fff8ef;color:#24170f}
 .composer-preview img,.composer-preview video{width:100px;height:100px;object-fit:cover;border-radius:8px;background:#21160f}
 .composer-preview .preview-audio-play{width:30px;height:30px;padding:0!important;border:0!important;border-radius:50%!important;background:#9a3412!important;color:#fff!important}.composer-preview audio{display:none}.composer-preview span{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .preview-remove{position:absolute;right:5px;top:5px;border:0;border-radius:50%;width:23px;height:23px;background:#9a3412;color:white;font-size:17px}
-.record-panel{display:none;align-items:center;gap:8px;padding:9px 0 0}
+.record-panel{display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px 12px;background:#fffaf4;border-top:1px solid #f1e5da}
 .record-panel.visible{display:flex}
 .record-panel button{background:#fff0dc!important;color:#8a3412!important;border:1px solid #f1c99f!important;padding:9px 12px!important}
-.record-panel button.recording{background:#9a3412!important;color:white!important}
+.record-panel button.recording{background:#9a3412!important;color:white!important}.video-mute{position:absolute;right:48px;top:9px;z-index:3;border-radius:50%!important;width:32px;height:32px;padding:0!important;background:#2a160dcc!important;color:#fff!important}.media-card video{muted:true}.enquiry-heading[hidden],#enquiryList[hidden]{display:none!important}
 .hint{font-size:11px;padding:7px 12px 10px;color:#8b7a6a}
 .image-viewer,.media-viewer,.messages-modal{display:none;position:fixed;inset:0;z-index:120;background:#120d09f5;align-items:center;justify-content:center;padding:14px}
 .media-viewer.open,.messages-modal.open{display:flex}
@@ -93,7 +93,7 @@ body{background:#fff8ef;color:#24170f}
 </style></head><body>
 <header><a href="admin-dashboard.html"><img src="logo.png" alt="TDM"></a><div><strong>TDM Manufacturing Admin</strong><small>Customer support inbox</small></div><a class="back" href="admin-dashboard.html">← Admin Dashboard</a></header>
 <main><section class="chat-shell"><div class="chat-top"><h1>Customer Inbox</h1><p>Reply to customer enquiries and product conversations.</p></div>
-<div class="layout"><aside class="threads"><h3>CUSTOMER PROFILES</h3><div id="threadList">Loading…</div><div class="enquiry-heading">ENQUIRIES FOR SELECTED CUSTOMER</div><div id="enquiryList"><div class="empty">Select a customer above.</div></div></aside>
+<div class="layout"><aside class="threads"><h3>CUSTOMER PROFILES</h3><div id="threadList">Loading…</div><div class="enquiry-heading" id="enquiryHeading" hidden>ENQUIRIES FOR SELECTED CUSTOMER</div><div id="enquiryList" hidden><div class="empty">Select a customer above.</div></div></aside>
 <section class="conversation"><div id="activeTitle" class="chat-top"><b>Select a conversation</b></div><div class="messages" id="messages"><div class="empty">Sign in to start a conversation with TDM.</div></div>
 <div class="composer">
 <div class="attachment-preview" id="attachmentPreview"></div>
@@ -101,8 +101,9 @@ body{background:#fff8ef;color:#24170f}
 <div class="composer-actions"><button id="attachBtn" class="icon-action" type="button" aria-label="Add media">＋</button><button id="sendBtn" class="icon-action send-arrow" type="button" aria-label="Send message">↑</button></div>
 <div class="attach-menu" id="attachMenu"><button id="menuImage" type="button">▧ &nbsp; Choose image</button><button id="menuVideo" type="button">▹ &nbsp; Choose video</button><button id="menuVoice" type="button">🎙 &nbsp; Record voice note</button></div>
 <input id="attachment" type="file" accept="image/*,video/*" hidden>
+</div>
 <div class="record-panel" id="recordPanel"><span id="recordState">Ready to record</span><button id="recordBtn" type="button">Record</button><button id="recordListen" type="button" hidden>▶ Listen</button><button id="recordSend" type="button" hidden>Send voice note</button></div>
-</div><div class="hint" id="chatStatus">Images, videos and voice notes up to 50 MB.</div></section></div></section></main><div id="mediaViewer" class="media-viewer" aria-hidden="true"><button id="mediaClose" class="modal-close" type="button" aria-label="Close">×</button><div class="media-viewer-content"></div></div><div id="messagesModal" class="messages-modal" aria-hidden="true"><div class="messages-modal-inner"><div class="messages-modal-head"><div id="expandedProfile" class="expanded-profile"></div><strong>Conversation messages</strong><input id="messageSearch" type="search" placeholder="Search messages…"><button id="messagesClose" class="modal-close" type="button" aria-label="Close">×</button></div><div id="expandedMessages" class="expanded-messages"></div></div></div>
+<div class="hint" id="chatStatus">Images, videos and voice notes up to 50 MB.</div></section></div></section></main><div id="mediaViewer" class="media-viewer" aria-hidden="true"><button id="mediaClose" class="modal-close" type="button" aria-label="Close">×</button><div class="media-viewer-content"></div></div><div id="messagesModal" class="messages-modal" aria-hidden="true"><div class="messages-modal-inner"><div class="messages-modal-head"><div id="expandedProfile" class="expanded-profile"></div><strong>Conversation messages</strong><input id="messageSearch" type="search" placeholder="Search messages…"><button id="messagesClose" class="modal-close" type="button" aria-label="Close">×</button></div><div id="expandedMessages" class="expanded-messages"></div></div></div>
 <script src="tdm-chat.js"></script>
 <script id="tdm-no-pinch-zoom">
 (function () {

@@ -5,7 +5,7 @@
   const $=id=>document.getElementById(id);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const params=new URLSearchParams(location.search), isAdmin=location.pathname.toLowerCase().endsWith('admin-inbox.html');
-  let client,user,current=null,threads=[],selectedCustomer=null,recorder=null,recordChunks=[],recording=false,chosenFile=null,sessionToken=null;
+  let client,user,current=null,threads=[],selectedCustomer=null,expandedCustomer=null,recorder=null,recordChunks=[],recording=false,chosenFile=null,sessionToken=null,sending=false;
   let renderedIds=new Set(),lastMessageTime=null,refreshBusy=false,profileCache={},recordedVoice=null,recordedVoiceUrl=null;
   const adminName='TDM Support';
   function status(t){const el=$('chatStatus');if(el)el.textContent=t;}
@@ -33,7 +33,7 @@
         const requested=params.get('conversation');
         if(requested){const t=threads.find(x=>x.id===requested);if(t)selectedCustomer=t.customer_id;}
         if(!selectedCustomer&&threads.length)selectedCustomer=threads[0].customer_id;
-        renderCustomerProfiles();
+        expandedCustomer=null;renderCustomerProfiles();renderEnquiries();
         const customerThreads=threads.filter(t=>t.customer_id===selectedCustomer);
         if(customerThreads.length)await selectThread(requested&&customerThreads.some(t=>t.id===requested)?requested:customerThreads[0].id);
         else $('messages').innerHTML='<div class="empty">Select a customer to view their enquiries.</div>';
@@ -41,11 +41,6 @@
         if(!current&&threads.length)current=threads[0].id;
         if(current)await selectThread(current);else $('messages').innerHTML='<div class="empty">No conversations yet. Open a product and tap Contact Us to start one.</div>';
       }
-      $('sendBtn').addEventListener('click',()=>sendMessage());
-      $('messageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
-      $('attachment').addEventListener('change',e=>{chosenFile=e.target.files?.[0]||null;if(chosenFile)status('Ready to send: '+chosenFile.name);});
-      $('recordBtn').addEventListener('click',toggleRecording);
-      document.addEventListener('click',e=>{const img=e.target.closest('.chat-image');if(img)openImage(img.src);});
       setInterval(async()=>{if(document.visibilityState==='visible'&&!refreshBusy){refreshBusy=true;try{await refreshThreads(false);if(current)await loadMessages(false);}catch(e){console.warn('Chat refresh:',e);}finally{refreshBusy=false;}}},8000);
     }catch(e){console.error(e);$('messages').innerHTML='<div class="empty">Unable to open chat: '+esc(e.message||'Please try again.')+'</div>';status('Check your sign-in and Supabase chat table permissions.');}
   }
@@ -122,7 +117,7 @@
   function clock(n){if(!Number.isFinite(n))return '0:00';return `${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,'0')}`;}
   function openMedia(type,src){
     const modal=$('mediaViewer');if(!modal)return;
-    modal.querySelector('.media-viewer-content').innerHTML=type==='video'?`<div class="fullscreen-player"><video src="${esc(src)}" autoplay playsinline></video><div class="fullscreen-controls"><button type="button" data-full-play>Ⅱ</button><span class="media-time">0:00 / 0:00</span><input data-full-seek type="range" min="0" max="1000" value="0"></div></div>`:`<img src="${esc(src)}" alt="Full-screen attachment">`;
+    modal.querySelector('.media-viewer-content').innerHTML=type==='video'?`<div class="fullscreen-player"><video src="${esc(src)}" autoplay muted playsinline></video><div class="fullscreen-controls"><button type="button" data-full-play>Ⅱ</button><button type="button" data-video-mute aria-label="Unmute video">🔇</button><span class="media-time">0:00 / 0:00</span><input data-full-seek type="range" min="0" max="1000" value="0"></div></div>`:`<img src="${esc(src)}" alt="Full-screen attachment">`;
     modal.classList.add('open');modal.setAttribute('aria-hidden','false');
   }
   function closeMedia(){const modal=$('mediaViewer');if(!modal)return;const v=modal.querySelector('video');if(v)v.pause();modal.querySelector('.media-viewer-content').innerHTML='';modal.classList.remove('open');modal.setAttribute('aria-hidden','true');}
@@ -142,14 +137,17 @@
   }
   function renderEnquiries(counts={}){
     const list=$('enquiryList');if(!list)return;
+    const heading=$('enquiryHeading');
+    const isExpanded=expandedCustomer===selectedCustomer;
+    list.hidden=!isExpanded;if(heading)heading.hidden=!isExpanded;
     const items=threads.filter(t=>(t.customer_id||t.customer_email||t.id)===selectedCustomer);
     const html=items.map(t=>{const n=counts[t.id]||0,title=t.product_name||t.subject||'General enquiry';return `<button class="thread enquiry-card ${t.id===current?'active':''}" data-id="${esc(t.id)}"><span class="thread-main"><b>${esc(title)}</b><small>${esc(t.subject||title)}<br>${esc(formatDate(t.last_message_at))}</small></span><span class="thread-state">${n?'<em>Unread</em>':'<em class="read">Read</em>'}${n?`<span class="unread-badge">${n>99?'99+':n}</span>`:''}</span></button>`;}).join('');
-    if(list.dataset.html!==html){list.innerHTML=html||'<div class="empty">No enquiries for this customer.</div>';list.dataset.html=html;list.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>selectThread(b.dataset.id)));}
+    if(list.dataset.html!==html){list.innerHTML=html||'<div class="empty">No enquiries for this customer.</div>';list.dataset.html=html;list.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>{expandedCustomer=null;renderEnquiries(counts);selectThread(b.dataset.id);}));}
   }
-  async function selectCustomer(key){selectedCustomer=key;const counts=await unreadCounts();renderCustomerProfiles(counts);renderEnquiries(counts);const items=threads.filter(t=>(t.customer_id||t.customer_email||t.id)===key);if(items.length)await selectThread(items[0].id);}
+  async function selectCustomer(key){selectedCustomer=key;expandedCustomer=expandedCustomer===key?null:key;const counts=await unreadCounts();renderCustomerProfiles(counts);renderEnquiries(counts);}
   async function markThreadRead(){if(!current)return;try{const token=await getToken(),url=window.TDM_SUPABASE_URL+`/rest/v1/tdm_messages?conversation_id=eq.${encodeURIComponent(current)}&sender_id=neq.${encodeURIComponent(user.id)}&read_at=is.null`;const r=await fetch(url,{method:'PATCH',headers:{apikey:window.TDM_SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json','Accept':'application/json','Prefer':'return=minimal'},body:JSON.stringify({read_at:new Date().toISOString()})});if(!r.ok)console.warn('Read receipt update:',await r.text());}catch(e){console.warn(e);}}
   async function selectThread(id){
-    if(!id)return;current=id;const t=threads.find(x=>x.id===id);if(isAdmin&&t){selectedCustomer=t.customer_id||t.customer_email||t.id;renderCustomerProfiles();renderEnquiries();}
+    if(!id)return;current=id;const t=threads.find(x=>x.id===id);if(isAdmin&&t){selectedCustomer=t.customer_id||t.customer_email||t.id;expandedCustomer=null;renderCustomerProfiles();renderEnquiries();}
     const prof=customerProfile(t);
     $('activeTitle').innerHTML=`<div class="active-person">${avatarMarkup(prof.avatar,prof.name)}<span><b>${esc(isAdmin?prof.name:(t?.product_name||t?.subject||'TDM Support'))}</b><small>${esc(isAdmin?(t?.customer_email||'Customer'):(t?.subject||'TDM Manufacturing'))}</small></span><button class="view-more" type="button" id="viewMoreBtn">View more</button></div>`;
     renderedIds=new Set();lastMessageTime=null;$('messages').innerHTML='';await markThreadRead();await loadMessages(true);await refreshThreads(false);
@@ -161,7 +159,7 @@
         const {data,error}=await client.storage.from(BUCKET).createSignedUrl(m.attachment_url,3600),url=!error?data?.signedUrl:'';
         if(url){
           if(m.message_type==='image')attachment=`<div class="media-card image-card"><img class="chat-image" src="${esc(url)}" alt="Chat image" loading="lazy"><button class="expand-media" data-expand-media type="button" aria-label="View full screen">⛶</button></div>`;
-          else if(m.message_type==='video')attachment=`<div class="media-card video-card"><video src="${esc(url)}" playsinline preload="metadata"></video><button class="media-play" data-media-play type="button" aria-label="Play video">▶</button><button class="expand-media" data-expand-media type="button" aria-label="View full screen">⛶</button><div class="media-controls"><span class="media-time">0:00 / 0:00</span><input data-seek type="range" min="0" max="1000" value="0" aria-label="Video position"></div></div>`;
+          else if(m.message_type==='video')attachment=`<div class="media-card video-card"><video src="${esc(url)}" muted playsinline preload="metadata"></video><button class="media-play" data-media-play type="button" aria-label="Play video">▶</button><button class="mute-btn video-mute" data-video-mute type="button" aria-label="Unmute video">🔇</button><button class="expand-media" data-expand-media type="button" aria-label="View full screen">⛶</button><div class="media-controls"><span class="media-time">0:00 / 0:00</span><input data-seek type="range" min="0" max="1000" value="0" aria-label="Video position"></div></div>`;
           else if(m.message_type==='audio')attachment=`<div class="media-card audio-card"><audio src="${esc(url)}" preload="metadata"></audio><button class="media-play" data-media-play type="button" aria-label="Play voice note">▶</button><div class="audio-track"><div class="media-time">0:00 / 0:00</div><input data-seek type="range" min="0" max="1000" value="0" aria-label="Voice note position"></div><select data-speed aria-label="Playback speed"><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button data-audio-mute type="button" class="mute-btn" aria-label="Mute">🔊</button></div>`;
           else attachment=`<a class="chat-file" href="${esc(url)}" target="_blank" rel="noopener">${esc(m.attachment_name||'Download attachment')}</a>`;
         }
@@ -183,8 +181,9 @@
     const {error}=await client.storage.from(BUCKET).upload(path,file,{contentType:mime,upsert:false});if(error)throw error;return {path,type:mime.startsWith('image/')?'image':mime.startsWith('video/')?'video':mime.startsWith('audio/')?'audio':'file'};
   }
   async function sendMessage(fileOverride=null){
+    if(sending)return;
     if(!current){status('Please select a conversation first.');return;}const body=String($('messageText').value||'').trim(),file=fileOverride||chosenFile;if(!body&&!file)return;
-    $('sendBtn').disabled=true;status('Sending…');try{const uploaded=file?await uploadAttachment(file):null;const payload={conversation_id:current,sender_id:user.id,sender_role:isAdmin?'admin':'customer',message_type:uploaded?.type||'text',body:body||null,attachment_url:uploaded?.path||null,attachment_name:file?.name||null,attachment_mime:file?.type||null,attachment_size:file?.size||null};await restInsertMessage(payload);$('messageText').value='';$('attachment').value='';chosenFile=null;recordedVoice=null;setPreview(null);$('recordPanel').classList.remove('visible');$('recordBtn').hidden=false;$('recordListen').hidden=true;$('recordSend').hidden=true;$('recordBtn').textContent='Record';status('Message sent.');await loadMessages(false);await refreshThreads(false);}catch(e){console.error('TDM chat send:',e);status('Could not send: '+(e?.message||String(e)));}finally{$('sendBtn').disabled=false;}
+    sending=true;$('sendBtn').disabled=true;status('Sending…');try{const uploaded=file?await uploadAttachment(file):null;const payload={conversation_id:current,sender_id:user.id,sender_role:isAdmin?'admin':'customer',message_type:uploaded?.type||'text',body:body||null,attachment_url:uploaded?.path||null,attachment_name:file?.name||null,attachment_mime:file?.type||null,attachment_size:file?.size||null};await restInsertMessage(payload);$('messageText').value='';$('attachment').value='';chosenFile=null;recordedVoice=null;if(recordedVoiceUrl){URL.revokeObjectURL(recordedVoiceUrl);recordedVoiceUrl=null;}setPreview(null);$('recordPanel').classList.remove('visible');$('recordBtn').hidden=false;$('recordListen').hidden=true;$('recordSend').hidden=true;$('recordBtn').textContent='Record';status('Message sent.');await loadMessages(false);await refreshThreads(false);}catch(e){console.error('TDM chat send:',e);status('Could not send: '+(e?.message||String(e)));}finally{sending=false;$('sendBtn').disabled=false;}
   }
   async function toggleRecording(){
     if(recording){recorder?.stop();return;}
