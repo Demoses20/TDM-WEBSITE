@@ -266,7 +266,7 @@ button,
 .tdm-order-review textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #f1c18f;border-radius:10px;padding:10px;font:inherit;font-size:13px;resize:vertical;min-height:72px;background:#fff}
 .tdm-order-review-submit{margin-top:9px;background:linear-gradient(100deg,#c64b0c,#f97316);padding:10px 14px;border-radius:9px}
 .tdm-order-review-submit:disabled{opacity:.65;cursor:wait}
-.tdm-order-review-status{display:block;font-size:11px;color:#15803d;margin-top:7px}
+.tdm-order-review-status{display:block;font-size:11px;color:#15803d;margin-top:7px}.tdm-review-edit-link{display:inline-block;margin-top:10px;padding:0;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:#dc2626!important;font:inherit;font-size:13px;font-weight:800;text-decoration:underline;cursor:pointer;border-radius:0!important}.tdm-review-editor[hidden]{display:none!important}
 </style>
 
 </head>
@@ -490,19 +490,31 @@ function renderOrderReviewConsole(order,review){
   }
   const rating=Number(review?.rating)||0;
   const reviewText=review?.review_text||'';
-  const label=review?'Edit your rating & review':'Rate this purchased product';
+  const editorId=`tdmReviewEditor_${safeId}`;
+  const actionLabel=review?'Edit your rating and review':'Rate this product';
   return `<div class="tdm-order-review">
-    <div class="tdm-order-review-title"><b>⭐ ${label}</b><span class="tdm-order-review-verified">Verified order</span></div>
-    <p class="tdm-order-review-hint">${review?'You can update your review for this order at any time.':'Your review will appear on this product’s store page after submission.'}</p>
-    <div class="tdm-order-rating-picker" role="group" aria-label="Choose a product rating" data-order-rating="${safeId}">
-      ${[1,2,3,4,5].map(n=>`<button type="button" class="tdm-order-star ${n<=rating?'selected':''}" aria-label="${n} stars" aria-pressed="${n<=rating?'true':'false'}" onclick="setOrderReviewRating('${safeId}',${n})">★</button>`).join('')}
+    <div class="tdm-order-review-title"><b>⭐ Product review</b><span class="tdm-order-review-verified">Verified order</span></div>
+    ${review?`<p class="tdm-order-review-hint">Your rating and review have been saved.</p>`:`<p class="tdm-order-review-hint">Share your experience with this product.</p>`}
+    <button type="button" class="tdm-review-edit-link" aria-controls="${editorId}" aria-expanded="false" onclick="toggleOrderReviewEditor('${safeId}')">${actionLabel}</button>
+    <div class="tdm-review-editor" id="${editorId}" hidden>
+      <div class="tdm-order-rating-picker" role="group" aria-label="Choose a product rating" data-order-rating="${safeId}">
+        ${[1,2,3,4,5].map(n=>`<button type="button" class="tdm-order-star ${n<=rating?'selected':''}" aria-label="${n} stars" aria-pressed="${n<=rating?'true':'false'}" onclick="setOrderReviewRating('${safeId}',${n})">★</button>`).join('')}
+      </div>
+      <input type="hidden" id="tdmReviewRating_${safeId}" value="${rating}">
+      <textarea id="tdmReviewText_${safeId}" rows="3" maxlength="1200" placeholder="Share your experience with this product...">${tdmEsc(reviewText)}</textarea>
+      <button type="button" class="tdm-order-review-submit" id="tdmReviewSubmit_${safeId}" onclick="submitOrderReview('${safeId}')">${review?'Save changes':'Submit rating & review'}</button>
+      <small class="tdm-order-review-status" id="tdmReviewStatus_${safeId}"></small>
     </div>
-    <input type="hidden" id="tdmReviewRating_${safeId}" value="${rating}">
-    <textarea id="tdmReviewText_${safeId}" rows="3" maxlength="1200" placeholder="Share your experience with this product...">${tdmEsc(reviewText)}</textarea>
-    <button type="button" class="tdm-order-review-submit" id="tdmReviewSubmit_${safeId}" onclick="submitOrderReview('${safeId}')">${review?'Save changes':'Submit rating & review'}</button>
-    <small class="tdm-order-review-status" id="tdmReviewStatus_${safeId}"></small>
   </div>`;
 }
+function toggleOrderReviewEditor(orderId){
+  const editor=document.getElementById('tdmReviewEditor_'+orderId);
+  const link=editor?.parentElement?.querySelector('.tdm-review-edit-link');
+  if(!editor||!link)return;
+  editor.hidden=!editor.hidden;
+  link.setAttribute('aria-expanded',editor.hidden?'false':'true');
+}
+
 function setOrderReviewRating(orderId,rating){
   const input=document.getElementById('tdmReviewRating_'+orderId);
   if(input)input.value=String(Math.max(1,Math.min(5,Number(rating)||1)));
@@ -529,7 +541,6 @@ async function submitOrderReview(orderId){
       p_review_text:reviewText
     });
     if(result.error)throw result.error;
-    if(status)status.textContent='Your verified review has been saved.';
     await loadOrders(window.tdmOrdersUser);
   }catch(error){
     console.error('TDM order review submission:',error);
