@@ -473,6 +473,10 @@ button,
 function renderOrderReviewConsole(order,review){
   const id=String(order.id||'');
   const safeId=tdmEsc(id);
+  const paymentState=String(order.payment_status||'unpaid').trim().toLowerCase();
+  if(paymentState==='unpaid'||paymentState==='failed'){
+    return `<div class="tdm-order-review tdm-review-locked"><b>⭐ Product review</b><p>This order was rejected because payment was not successful. Reviews are available only for successfully paid and delivered orders.</p></div>`;
+  }
   const delivered=String(order.status||'').toLowerCase()==='delivered';
   if(!delivered){
     return `<div class="tdm-order-review tdm-review-locked"><b>⭐ Product review</b><p>Rating and review will become available here after this order is marked Delivered.</p></div>`;
@@ -650,10 +654,14 @@ async function loadOrders(user){
         String(
           order.status || "Received"
         );
-
+      const paymentStatus =
+        String(order.payment_status || "unpaid").trim().toLowerCase();
+      const rejected =
+        paymentStatus === "unpaid" || paymentStatus === "failed";
+      const displayStatus = rejected ? "Rejected" : status;
 
       const statusIndex =
-        steps.findIndex(function(step){
+        rejected ? -1 : steps.findIndex(function(step){
 
           return (
             step.toLowerCase() ===
@@ -727,9 +735,9 @@ async function loadOrders(user){
 
             </h3>
 
-            <span class="pill">
+            <span class="pill ${rejected ? "tdm-order-rejected" : ""}">
 
-              ${tdmEsc(status)}
+              ${tdmEsc(displayStatus)}
 
             </span>
 
@@ -793,10 +801,7 @@ async function loadOrders(user){
             Payment:
             <b>
 
-              ${tdmEsc(
-                order.payment_status ||
-                "unpaid"
-              )}
+              ${tdmEsc(paymentStatus)}
 
             </b>
 
@@ -818,14 +823,16 @@ async function loadOrders(user){
           </div>
 
 
-          <p class="green">
-
-            <b>● ${tdmEsc(status)}</b>
-
-            — TDM order status is shown here
-            as it changes.
-
-          </p>
+          ${rejected ? `
+            <p class="tdm-order-rejected-message">
+              <b>● Rejected</b> — Payment was not successful. This order cannot be processed or delivered. Please place a new order to purchase this product.
+            </p>
+          ` : `
+            <p class="green">
+              <b>● ${tdmEsc(status)}</b>
+              — TDM order status is shown here as it changes.
+            </p>
+          `}
 
           ${renderOrderReviewConsole(order,reviewsByOrder[String(order.id)]||null)}
 
