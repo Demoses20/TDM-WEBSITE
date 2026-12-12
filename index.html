@@ -978,6 +978,13 @@
 }
 </style>
 
+
+<style id="tdm-home-toast-style">
+.tdm-home-toast{position:fixed;left:50%;bottom:100px;z-index:10050;transform:translate(-50%,14px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:10px;width:max-content;max-width:92vw;padding:11px 15px;border:1px solid #f4c28f;border-radius:14px;background:#fffaf4;color:#71320f;box-shadow:0 10px 28px rgba(80,35,8,.18);font-size:13px;font-weight:700;transition:opacity .18s ease,transform .18s ease}
+.tdm-home-toast.show{opacity:1;transform:translate(-50%,0)}
+.tdm-home-toast-icon{width:25px;height:25px;flex:0 0 25px;border-radius:50%;display:grid;place-items:center;background:#f97316;color:#fff}
+</style>
+
 </head>
 
 
@@ -2254,7 +2261,27 @@
         }
 
 
-        /* =========================================
+        
+function tdmShowHomeToast(message){
+  let toast=document.getElementById('tdmHomeToast');
+  if(!toast){
+    toast=document.createElement('div');
+    toast.id='tdmHomeToast';
+    toast.className='tdm-home-toast';
+    toast.setAttribute('role','status');
+    toast.setAttribute('aria-live','polite');
+    toast.innerHTML='<span class="tdm-home-toast-icon" aria-hidden="true">✓</span><span class="tdm-home-toast-message"></span>';
+    document.body.appendChild(toast);
+  }
+  const text=toast.querySelector('.tdm-home-toast-message');
+  if(text)text.textContent=String(message||'');
+  toast.classList.add('show');
+  clearTimeout(window.__tdmHomeToastTimer);
+  window.__tdmHomeToastTimer=setTimeout(()=>toast.classList.remove('show'),2600);
+}
+
+
+/* =========================================
            ADD PRODUCT TO CART
         ========================================= */
 
@@ -2266,9 +2293,7 @@
 
             if (!product) {
 
-                alert(
-                    "This product is no longer available."
-                );
+                tdmShowHomeToast("This product is no longer available.");
 
                 return;
 
@@ -2363,10 +2388,7 @@
                 }
 
 
-                alert(
-                    productName +
-                    " added to your cart."
-                );
+                tdmShowHomeToast(productName + " added to your cart.");
 
 
             } catch (error) {
@@ -2377,9 +2399,7 @@
                 );
 
 
-                alert(
-                    "Unable to add this product to your cart. Please try again."
-                );
+                tdmShowHomeToast("Unable to add this product to your cart. Please try again.");
 
             }
 
@@ -2491,10 +2511,7 @@
             }
 
 
-            alert(
-                productName +
-                " added to your cart."
-            );
+            tdmShowHomeToast(productName + " added to your cart.");
 
         }
 
