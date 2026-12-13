@@ -236,7 +236,7 @@
         else status('No audio was recorded.');
       };
       recorder.start();
-    }catch(e){recording=false;status('Microphone permission is needed to record a voice note.');}
+    }catch(e){recording=false;const denied=e?.name==='NotAllowedError'||e?.name==='PermissionDeniedError'||e?.name==='SecurityError';status(denied?'Microphone access was denied. Allow microphone permission for TDM STORE in your Android app settings, then try again.':'Could not start voice recording. Please check microphone permission and try again.');}
   }
   function setupComposer(){
     $('attachBtn').addEventListener('click',showComposerMenu);
