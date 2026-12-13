@@ -155,6 +155,30 @@ jobs:
         working-directory: mobile-app
         run: npx cap sync android
 
+      - name: Declare Android microphone and notification permissions
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("mobile-app/android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          permissions = [
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.POST_NOTIFICATIONS",
+          ]
+          additions = "\n".join(
+              f'    <uses-permission android:name="{permission}" />'
+              for permission in permissions
+              if f'android:name="{permission}"' not in source
+          )
+          if additions:
+              source = re.sub(r'(<manifest\b[^>]*>)', r'\1\n' + additions, source, count=1)
+              manifest.write_text(source, encoding="utf-8")
+          print("Android microphone and notification permissions are declared.")
+          PY
+
       - name: Build Android test APK
         working-directory: mobile-app/android
         run: ./gradlew assembleDebug
