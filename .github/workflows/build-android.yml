@@ -38,7 +38,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Prepare website
+      - name: Prepare website assets for the native app
         run: |
           mkdir -p mobile-app/www
           find . -maxdepth 1 -type f \
@@ -53,16 +53,42 @@ jobs:
 
       - name: Install dependencies
         working-directory: mobile-app
-        run: |
-          npm install
-          npm install --save-dev @capacitor/assets
+        run: npm install --no-audit --no-fund
 
-      - name: Bundle native Firebase messaging
+      - name: Install Capacitor asset generator
+        working-directory: mobile-app
+        run: npm install --save-dev @capacitor/assets --no-audit --no-fund
+
+      - name: Bundle native app integrations
         working-directory: mobile-app
         run: |
           mkdir -p www
           npx esbuild native-push.js --bundle --platform=browser --format=iife --outfile=www/native-push.bundle.js
+          npx esbuild native-app.js --bundle --platform=browser --format=iife --outfile=www/native-app.bundle.js
           test -s www/native-push.bundle.js
+          test -s www/native-app.bundle.js
+
+      - name: Load native integrations into packaged app pages
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          web = Path("mobile-app/www")
+          for page in web.glob("*.html"):
+              source = page.read_text(encoding="utf-8")
+              native_tags = ""
+              if "native-push.bundle.js" not in source:
+                  native_tags += '<script src="native-push.bundle.js"></script>\n'
+              if "native-app.bundle.js" not in source:
+                  native_tags += '<script src="native-app.bundle.js"></script>\n'
+              if not native_tags:
+                  continue
+              if "</body>" in source:
+                  source = source.replace("</body>", native_tags + "</body>", 1)
+              else:
+                  source += "\n" + native_tags
+              page.write_text(source, encoding="utf-8")
+          PY
 
       - name: Generate Android project
         working-directory: mobile-app
@@ -121,21 +147,123 @@ jobs:
           splash.save("mobile-app/assets/splash.png")
           PY
 
-      - name: Generate native icons
+      - name: Generate native icons and splash screen
         working-directory: mobile-app
         run: npx @capacitor/assets generate --android
 
-      - name: Synchronize Android
+      - name: Synchronize native Android project
         working-directory: mobile-app
         run: npx cap sync android
 
-      - name: Build test APK
+      - name: Build Android test APK
         working-directory: mobile-app/android
         run: ./gradlew assembleDebug
 
-      - name: Upload TDM STORE APK
+      - name: Upload Android test APK
         uses: actions/upload-artifact@v4
         with:
-          name: TDM-STORE-Android-Test
+          name: TDM-STORE-Android-Test-APK
           path: mobile-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Build signed Play Console AAB when signing secrets are configured
+        working-directory: mobile-app/android
+        env:
+          TDM_ANDROID_KEYSTORE_BASE64: ${{ secrets.TDM_ANDROID_KEYSTORE_BASE64 }}
+          TDM_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TDM_ANDROID_KEYSTORE_PASSWORD }}
+          TDM_ANDROID_KEY_ALIAS: ${{ secrets.TDM_ANDROID_KEY_ALIAS }}
+          TDM_ANDROID_KEY_PASSWORD: ${{ secrets.TDM_ANDROID_KEY_PASSWORD }}
+          TDM_ANDROID_VERSION_CODE: ${{ vars.TDM_ANDROID_VERSION_CODE }}
+          TDM_ANDROID_VERSION_NAME: ${{ vars.TDM_ANDROID_VERSION_NAME }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ -z "$TDM_ANDROID_KEYSTORE_BASE64" ] || \
+             [ -z "$TDM_ANDROID_KEYSTORE_PASSWORD" ] || \
+             [ -z "$TDM_ANDROID_KEY_ALIAS" ] || \
+             [ -z "$TDM_ANDROID_KEY_PASSWORD" ]; then
+            echo "Play Console AAB skipped: configure all four TDM_ANDROID signing secrets."
+            exit 0
+          fi
+
+          echo "$TDM_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tdm-release.keystore"
+          export TDM_KEYSTORE_PATH="$RUNNER_TEMP/tdm-release.keystore"
+
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+
+          gradle = Path("app/build.gradle")
+          source = gradle.read_text(encoding="utf-8")
+          version_code = os.getenv("TDM_ANDROID_VERSION_CODE") or os.getenv("GITHUB_RUN_NUMBER", "1")
+          version_name = os.getenv("TDM_ANDROID_VERSION_NAME") or f"1.0.{os.getenv('GITHUB_RUN_NUMBER', '1')}"
+
+          if "defaultConfig {" not in source:
+              raise SystemExit("Could not locate Android defaultConfig in app/build.gradle")
+
+          if re.search(r"^\s*versionCode\s+\d+", source, re.M):
+              source = re.sub(
+                  r"^([ \t]*)versionCode\s+\d+",
+                  lambda match: match.group(1) + f"versionCode {int(version_code)}",
+                  source,
+                  count=1,
+                  flags=re.M
+              )
+          else:
+              source = source.replace(
+                  "defaultConfig {",
+                  "defaultConfig {\n" + f"        versionCode {int(version_code)}\n",
+                  1
+              )
+
+          if re.search(r'^\s*versionName\s+"[^"]+"', source, re.M):
+              source = re.sub(
+                  r'^([ \t]*)versionName\s+"[^"]+"',
+                  lambda match: match.group(1) + f'versionName "{version_name}"',
+                  source,
+                  count=1,
+                  flags=re.M
+              )
+          else:
+              source = source.replace(
+                  "defaultConfig {",
+                  "defaultConfig {\n" + f'        versionName "{version_name}"\n',
+                  1
+              )
+
+          signing = (
+              "    signingConfigs {\n"
+              "        release {\n"
+              '            storeFile file(System.getenv("TDM_KEYSTORE_PATH"))\n'
+              '            storePassword System.getenv("TDM_ANDROID_KEYSTORE_PASSWORD")\n'
+              '            keyAlias System.getenv("TDM_ANDROID_KEY_ALIAS")\n'
+              '            keyPassword System.getenv("TDM_ANDROID_KEY_PASSWORD")\n'
+              "        }\n"
+              "    }\n\n"
+          )
+
+          if "signingConfigs {" not in source:
+              source = source.replace("    buildTypes {", signing + "    buildTypes {", 1)
+
+          release_marker = "    buildTypes {\n        release {"
+          if release_marker not in source:
+              raise SystemExit("Could not locate release build type for signing configuration")
+
+          source = source.replace(
+              release_marker,
+              release_marker + "\n            signingConfig signingConfigs.release",
+              1
+          )
+
+          gradle.write_text(source, encoding="utf-8")
+          PY
+
+          ./gradlew bundleRelease
+
+      - name: Upload signed Play Console AAB
+        if: hashFiles('mobile-app/android/app/build/outputs/bundle/release/app-release.aab') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: TDM-STORE-Play-Console-AAB
+          path: mobile-app/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
