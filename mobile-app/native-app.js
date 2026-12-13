@@ -38,6 +38,15 @@ if (Capacitor.isNativePlatform()) {
     console.warn('TDM Android back navigation could not be initialized:', error);
   });
 
+  const showNotificationPrompt = () => {
+    window.TDMNativePush?.showFirstLaunchPrompt?.();
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', showNotificationPrompt, { once: true });
+  } else {
+    window.setTimeout(showNotificationPrompt, 700);
+  }
+
   document.documentElement.style.overscrollBehaviorY = 'contain';
   document.documentElement.style.webkitTapHighlightColor = 'transparent';
 }
