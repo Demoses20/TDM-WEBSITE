@@ -9,14 +9,17 @@
     "ios": "cap open ios"
   },
   "dependencies": {
-    "@capacitor/core": "^8.0.0",
     "@capacitor-firebase/messaging": "^8.6.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/splash-screen": "^8.0.0",
+    "@capacitor/status-bar": "^8.0.0",
     "firebase": "^12.6.0"
-},
-"devDependencies": {
-  "@capacitor/cli": "^8.0.0",
-  "@capacitor/android": "^8.0.0",
-  "@capacitor/ios": "^8.0.0",
-  "esbuild": "^0.25.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "esbuild": "^0.25.0"
   }
 }
