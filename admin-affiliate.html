@@ -736,11 +736,14 @@ function render(){
           <div style="border-top:1px solid #eee;padding:9px 0">
             ${tdmAdminMoney(w.amount)} · ${tdmAdminEsc(w.status)}
             <br>${tdmAdminEsc(JSON.stringify(w.payout_account||{}))}
-            <select onchange="setWithdrawal('${w.id}',this.value)">
-              <option value="pending" ${w.status==='pending'?'selected':''}>Pending</option>
-              <option value="approved" ${w.status==='approved'?'selected':''}>Approved</option>
-              <option value="paid" ${w.status==='paid'?'selected':''}>Paid</option>
-              <option value="rejected" ${w.status==='rejected'?'selected':''}>Rejected</option>
+            <select
+              onchange="setWithdrawal('${w.id}',this.value)"
+              ${['paid','rejected'].includes(String(w.status||'').toLowerCase())?'disabled':''}
+            >
+              <option value="pending" ${String(w.status||'').toLowerCase()==='pending'?'selected':''}>Pending</option>
+              <option value="approved" ${String(w.status||'').toLowerCase()==='approved'?'selected':''}>Approved</option>
+              <option value="paid" ${String(w.status||'').toLowerCase()==='paid'?'selected':''}>Paid</option>
+              <option value="rejected" ${String(w.status||'').toLowerCase()==='rejected'?'selected':''}>Rejected</option>
             </select>
           </div>
         `).join('') : 'No withdrawal requests.'}
@@ -930,7 +933,15 @@ async function setWithdrawal(id,status){
     return
   }
 
-  const previousStatus=old.data.status;
+  const previousStatus=String(old.data.status||'').toLowerCase();
+
+  // Paid and rejected affiliate payouts are terminal: never allow this
+  // individual withdrawal record to be changed again from the admin UI.
+  if(previousStatus==='paid' || previousStatus==='rejected'){
+    await loadAll();
+    alert('This payout is already '+previousStatus+' and its status is locked.');
+    return
+  }
 
   const r=await c
     .from('affiliate_withdrawals')
