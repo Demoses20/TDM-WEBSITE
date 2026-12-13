@@ -169,6 +169,82 @@ async function setupTokenListener() {
 }
 
 // --------------------------------------------------
+// OPEN THE PRODUCT WHEN A NATIVE PUSH IS TAPPED
+// --------------------------------------------------
+
+let notificationActionListenerRegistered = false;
+
+async function setupNotificationActionListener() {
+  if (!Capacitor.isNativePlatform()) return;
+  if (notificationActionListenerRegistered) return;
+
+  try {
+    await FirebaseMessaging.addListener(
+      'notificationActionPerformed',
+      async event => {
+        try {
+          const payload = event?.notification?.data || {};
+          const rawUrl =
+            payload.url ||
+            payload.product_url ||
+            payload.target_url ||
+            '';
+
+          const productId =
+            payload.product_id ||
+            payload.productId ||
+            '';
+
+          let target;
+
+          if (rawUrl) {
+            const parsed = new URL(rawUrl, 'https://www.tdmmanufacturing.com/');
+            const allowedHosts = [
+              'www.tdmmanufacturing.com',
+              'tdmmanufacturing.com'
+            ];
+
+            if (!allowedHosts.includes(parsed.hostname)) {
+              console.warn('TDM push: Ignoring untrusted notification URL.');
+              return;
+            }
+
+            // Use the site's actual product query parameter. If the backend
+            // supplies product_id separately, it takes precedence.
+            const idFromUrl = parsed.searchParams.get('product');
+            const finalProductId = productId || idFromUrl;
+
+            if (finalProductId) {
+              target = new URL('product.html', window.location.href);
+              target.searchParams.set('product', finalProductId);
+              target.searchParams.set('addToCart', '1');
+            } else {
+              target = parsed;
+            }
+          } else if (productId) {
+            target = new URL('product.html', window.location.href);
+            target.searchParams.set('product', productId);
+            target.searchParams.set('addToCart', '1');
+          } else {
+            console.warn('TDM push: Notification has no product URL or ID.');
+            return;
+          }
+
+          window.location.assign(target.toString());
+        } catch (error) {
+          console.error('TDM push: Could not open tapped notification:', error);
+        }
+      }
+    );
+
+    notificationActionListenerRegistered = true;
+    console.log('TDM push: Notification tap listener registered.');
+  } catch (error) {
+    console.error('TDM push: Could not register notification tap listener:', error);
+  }
+}
+
+// --------------------------------------------------
 // REGISTER EXISTING AUTHENTICATED CUSTOMER
 // --------------------------------------------------
 
@@ -554,6 +630,8 @@ async function initializeNativePush() {
   if (!Capacitor.isNativePlatform()) return;
 
   await setupTokenListener();
+
+  await setupNotificationActionListener();
 
   setupAuthListener();
 
