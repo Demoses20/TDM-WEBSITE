@@ -574,6 +574,55 @@ async function logAffiliateVisit(){
   try{const c=tdmGetSupabaseClient();await c.rpc('tdm_log_affiliate_click',{p_affiliate_code:ref,p_product_id:productId||null});}catch(e){console.warn('Affiliate visit log:',e.message);}
 }
 
+// --------------------------------------------------
+// ADD A PRODUCT WHEN THE CUSTOMER OPENS ITS PUSH
+// --------------------------------------------------
+
+async function processNotificationProductAction(){
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('addToCart') !== '1') return;
+
+  const productId = params.get('product');
+  if (!productId) return;
+
+  const onceKey = 'tdm_push_cart_added_' + productId;
+  try {
+    if (sessionStorage.getItem(onceKey) === '1') return;
+    sessionStorage.setItem(onceKey, '1');
+  } catch (_) {}
+
+  const product = allProducts.find(p =>
+    String(p.id) === String(productId) ||
+    String(p.slug) === String(productId)
+  );
+
+  if (!product) {
+    console.warn('TDM push: Product not found for automatic cart add:', productId);
+    try { sessionStorage.removeItem(onceKey); } catch (_) {}
+    return;
+  }
+
+  const media = mediaFor(product);
+  const item = {
+    id: product.id || null,
+    name: product.name || 'TDM Equipment',
+    price: Number(product.price) || 0,
+    image: imageFor(product),
+    video: videoFor(product),
+    media
+  };
+
+  // Existing addToCart() preserves the item across the normal login flow.
+  await addToCart(item);
+
+  // Remove the action flag from the address to avoid re-triggering on refresh.
+  try {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('addToCart');
+    window.history.replaceState({}, '', cleanUrl.toString());
+  } catch (_) {}
+}
+
 async function loadProducts(){
   try{
     if(!window.supabase)throw new Error('Supabase library did not load. Please refresh the Store.');
@@ -583,6 +632,7 @@ async function loadProducts(){
     allProducts=Array.isArray(data)?data:[];
     render();
     await restorePendingCartItem();
+    await processNotificationProductAction();
   }catch(e){
     console.error('TDM Store load error:',e);
     productsEl.innerHTML='<div class="empty"><h3>Unable to load Store</h3><p>'+escapeHtml(e.message||'Please refresh and try again.')+'</p></div>';
